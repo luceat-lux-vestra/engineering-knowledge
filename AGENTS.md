@@ -7,7 +7,10 @@ Read the repository-local authorities before working:
 - [Knowledge and promotion contract](README.md)
 - [Publication and dependency ownership](site/README.md)
 
-These documents are complementary authorities, not parallel execution paths.
+EG-AI-001 owns the shared execution lifecycle; recovery owns its durable
+state protocol. Knowledge, publication and dependency contracts own their
+specific desired state and evidence gates, not alternate execution procedures.
+Resolve material conflicts with their owner before dependent work.
 Existing policies, code, configuration and tests are audit inputs; replace
 obsolete/conflicting structures directly within the authorized work item.
 Meet actual correctness, security and explicit external obligations with
