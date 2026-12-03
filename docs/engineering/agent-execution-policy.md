@@ -1,9 +1,9 @@
 # Portable Agent Execution and Engineering Integrity
 
 - **Policy ID:** EG-AI-001
-- **Owner:** [engineering-governance #26](https://github.com/luceat-lux-vestra/engineering-governance/issues/26)
+- **Owner:** engineering-knowledge #17 (prior adoption: #13)
 - **Status:** Repository-local execution authority for engineering-knowledge.
-- **Adoption provenance:** engineering-governance/main@46e45199082c7fc61368bc8162fb6814de2a83a5
+- **Adoption provenance:** `engineering-governance/main@05d59afbb13e69f2207171c8d296c97aba40d191` (EG PR #43); portable policy blobs unchanged at central `ea581a907717a8044960527fd1a5a99ccc22dfc9`. Provenance only; no runtime dependency.
 
 This policy establishes a tool-agnostic baseline for ChatGPT, OMP, local language
 models, IDE agents, scripted agents, and their delegates. The execution contract
@@ -28,12 +28,19 @@ applies to an agent's behavior, not only to the text of a prompt or a specific U
   invent a compatibility constraint or bypass live enforcement. If precedence
   or authorization is materially ambiguous, resolve it before dependent
   mutation.
-- The [knowledge contract](../../README.md) and [publication contract](../../site/README.md) own repository semantics. The local
-  [agent recovery contract](agent-recovery.md) remains authoritative for
-  GitHub-specific crash recovery, canonical Issue checkpoint comments,
-  exact-HEAD evidence, and conditional same-HEAD/base-advancement reuse.
+- User authorization and applicable enforceable obligations determine what may
+  be done; live repository state establishes what has happened, not what is
+  permitted. An Issue, checkpoint, CI result or mutable ref cannot override
+  authorization or normative policy.
+- EG-AI-001 owns the shared execution lifecycle, authorization units and CI
+  observation rules; [recovery](agent-recovery.md) owns their durable state
+  protocol. The [knowledge contract](../../README.md) and [publication and
+  dependency contract](../../site/README.md) own repository semantics,
+  desired state and evidence gates, not competing generic execution procedures.
+  A concrete additional evidence or safety gate may constrain a unit. Resolve
+  contradictory procedural wording with its owner before dependent work.
   Central portfolio governance is not a target execution dependency. Do not
-  duplicate the local recovery or knowledge/publication authorities here.
+  duplicate those detailed authorities here.
 
 ## 2. One authorized execution cycle = one bounded work unit
 
@@ -86,59 +93,30 @@ approved bounded automated invocation).
   reconciliation and postcondition read-back; successful read-back permits the
   unit to continue until its declared stop condition.
 - Never cross a **pending, conflicting, materially unknown, or failed**
-  evidence boundary merely to finish a larger unit. Record the truthful state
-  and STOP. Recovery from an uncertain mutation requires read-back, **not**
-  blind replay.
+  evidence boundary merely to finish a larger unit. STOP means no dependent
+  consequential mutation, remediation, merge, release or new work unit. It
+  permits bounded read-only diagnosis of the observed state, preserving
+  evidence, and the owning checkpoint update/read-back needed to stop safely;
+  it does not permit repeated CI status observations. A planned negative
+  control that demonstrates the expected rejection is not an unexpected gate
+  failure. A predeclared remediation unit may address its known in-scope
+  defects; new material failure invalidates dependent evidence and stops it.
+  Recovery from an uncertain mutation requires read-back, **not** blind replay.
 - Read-only investigation or a bounded local experiment may itself be a work
   unit when it has a clear question, output, evidence, and stop condition.
   Scheduled work requires separate, explicit authorization and must remain
   within its approved scope.
 
-## 3. One durable rolling checkpoint per owning work item
+## 3. Durable recovery and evidence status
 
-- For GitHub-tracked work, use **one canonical mutable checkpoint comment** on
-  the owning Issue with marker `<!-- agent-resume-checkpoint:v1 -->`.
-  Find and update the existing comment in place. Its body is the **latest
-  current-state snapshot, not an append-only work log**: replace or remove
-  superseded state, keep completed work only as concise outcome summaries, and
-  retain the current state, blockers, next safe unit, and STOP condition. Do
-  not accumulate per-turn, per-phase, CI-run, agent, or session history in the
-  checkpoint. Historical audit trail belongs to Git commits, PRs, Issue events,
-  review records, and independently durable evidence. Do not delete or rewrite
-  human decisions, independent review discussion, or immutable evidence merely
-  to shorten the checkpoint.
-- A purely local work item without a GitHub Issue uses one
-  repository-appropriate durable, access-controlled checkpoint outside the
-  mutable production source/commit history, such as an ignored local state
-  file or an approved persistent task record. The local path and location
-  must be **discovered/configured**, not assumed from a fixed machine layout.
-  Do not create competing GitHub/local authorities for the same work item.
-- The owning work item has **one designated checkpoint writer**. Delegates
-  may propose updates but must not concurrently overwrite the checkpoint.
-  Where multiple processes can access the state, protect updates with an
-  appropriate lock/lease or version-checked compare-and-swap and an atomic
-  durable replacement (including crash-safe persistence where supported).
-  Confirm the prior revision before committing a new one. If coordination,
-  conflict detection, or atomic persistence cannot be assured, operate with
-  one writer only; on a conflicting or uncertain write, re-read authoritative
-  state, reconcile, and STOP instead of using last-writer-wins.
-- On every resume: read the authoritative execution state, compare with the
-  checkpoint, classify mismatch or uncertainty, and derive one safe next unit.
-  Only after a mutation's postcondition is independently read back may the
-  checkpoint advance. Never silently overwrite concurrent changes.
-- Record only the current snapshot needed to resume safely: owning work item,
-  branch/base and candidate/exact HEAD SHA when relevant, concise completed
-  outcomes, current verification/acceptance state, blockers, **next safe unit**,
-  and explicit STOP condition. Use `PASS`, `FAIL`, `PENDING`,
-  `UNVERIFIED`, `BLOCKED`, or `NOT STARTED` per current obligation.
-  Remove superseded checkpoint state instead of retaining it for chronology;
-  preserve historical/immutable evidence in its authoritative GitHub or Git
-  record and link it only when the current snapshot needs it.
-- `PASS` requires affirmative evidence for the precise claim.
-  `PENDING` is not failure; `UNVERIFIED` is not success.
-  For a consequential authorization/merge decision, materially unknown or
-  insufficient evidence is **fail-closed**; do not relabel an incomplete check
-  as an actual test failure.
+Apply the repository-local [agent recovery contract](agent-recovery.md) for
+one canonical latest-state checkpoint per persistent owning work item, a single
+writer, conflict-safe replacement and local-only recovery. Use `PASS`, `FAIL`,
+`PENDING`, `UNVERIFIED`, `BLOCKED`, or `NOT STARTED` per obligation; `N/A`
+requires explicit scoped justification and is not PASS. PASS requires
+specific affirmative evidence. PENDING is not failure; UNVERIFIED is not
+success. Material unknown or insufficient evidence blocks dependent mutation
+or merge; it is not an actual test FAIL.
 
 ## 4. No CI polling or evidence laundering
 
@@ -153,7 +131,10 @@ approved bounded automated invocation).
   missing or provenance cannot be established, report `UNVERIFIED` or
   `BLOCKED` as appropriate and STOP. No waiting loops, repeated status
   requests, implicit retries, speculative success, or automatic
-  wait-to-green behavior.
+  wait-to-green behavior. Bounded read-back of a non-CI mutation or a
+  separately justified diagnostic read is not CI polling; it must resolve a
+  specific uncertainty, not wait for a CI transition. If still uncertain,
+  checkpoint the blocker and stop.
 - If the observation is `FAIL`, preserve the complete observed failure set
   and STOP unless comprehensive remediation was explicitly part of the
   selected work unit and its preconditions were already known. Do not patch
@@ -175,9 +156,16 @@ approved bounded automated invocation).
 
 ## 5. No hardcoding, fake success, or test-specific bypass
 
-**Rule:** Production behavior must derive mutable or environment-dependent
-facts from the designated authoritative source, explicit contract, discovery,
-configuration, or validated input. Do not bake in convenient answers.
+**Rule:** Product code, build and dependency configuration, CI/CD, deployment,
+operations, generators, validation tools, automation and test harnesses must
+obtain mutable or environment-dependent facts from the designated authoritative
+source, explicit contract, discovery, configuration, or validated input. Do not
+bake in convenient answers. Choose one owner for each mutable fact; derive
+consumers and generated declarations from it where practical, or verify
+necessary duplication and provenance. Moving a literal into another file,
+renaming it as a constant, or copying it across configuration files does not
+by itself fix hardcoding. Do not create an unnecessary configuration layer for
+true invariants.
 
 **Prohibited shortcuts include:**
 
@@ -189,6 +177,10 @@ configuration, or validated input. Do not bake in convenient answers.
   CI invocation to return success or skip real work; fabricated status,
   hardcoded output, placebo integrations, swallowed errors, or fake
   test/benchmark measurements presented as real execution.
+- A test oracle derived solely from the implementation's own output or a
+  fixture-specific bypass that manufactures a passing result. Expected values
+  must come from an independent contract, known fixture, reference, or other
+  justified evidence; intentional negative controls must exercise real rejection.
 - Magic numbers or unexplained thresholds that alter business or recovery
   semantics; silent fallback to arbitrary values when required configuration
   or authoritative data is missing.
@@ -200,6 +192,8 @@ constants, accepted domain invariants, stable API route templates,
 intentional dependency/version/security pins, documented safe defaults,
 reproducible test fixtures, golden outputs, and explicitly required
 compatibility cases supported by current contract/evidence.
+Dependency/version choices remain subject to the repository's publication and
+dependency contract, including reproducibility and native updater ownership.
 Give them clear names, scope, source/rationale, and tests. A legacy path or
 compatibility exception is not legitimate merely because it already exists. Do not needlessly
 externalize true domain constants or make reproducibility impossible.
@@ -238,10 +232,12 @@ to agent policies, checkpoints, source, test logs, or PR descriptions.
   weaken verification to manufacture success.
 - Mocks and fixtures are valid **only as clearly labeled test instruments**,
   never substitutes for production behavior or physical verification claims.
-  CI sharding/fan-out follows the existing
-  [R2A #112 evidence and diagnostic protocol](https://github.com/luceat-lux-vestra/research-to-action/issues/112):
-  measure critical path and duplicated setup; retain independent semantic proof
-  matrices. Do not create a competing central CI-sharding policy.
+  Before adding CI shards or job fan-out to address latency, measure the
+  critical path and duplicated setup, diagnose avoidable work, compare
+  unsharded or reuse-based alternatives, and justify the net benefit with
+  equivalent proof scope. Retain independent semantic, link-validation, projection and publication
+  proof obligations as applicable. These operative requirements are
+  self-contained; external decision provenance is optional.
 - Scope replacement to the authorized work. Do not delete unrelated user work,
   rewrite independent historical evidence, mutate third-party/upstream-owned
   surfaces without authority, expose secrets, or remove an actual safety or
@@ -250,11 +246,16 @@ to agent policies, checkpoints, source, test logs, or PR descriptions.
 
 ## 7. Adoption, agent loading, and enforcement
 
-- The central revision above is provenance, not a runtime dependency. Maintain
-  a concise local bootstrap and these self-contained policies. Replace obsolete
-  instructions and conflicting design directly. Require an owning Issue/PR,
-  exact source/base/HEAD evidence and post-merge verification. Verify actual
-  target-local instruction loading before claiming runtime coverage.
+- A policy adoption or revision has a separately authorized repository-owned
+  Issue/PR, exact central source and current base/HEAD, exception review and
+  post-merge verification. A central Issue, portfolio entry or policy link
+  does not itself authorize mutation or establish adoption.
+- Keep root `AGENTS.md` concise. Replace redundant, obsolete or conflicting
+  policy; apply applicable mandatory requirements directly in repository-local
+  instructions. Meet real knowledge, privacy and publication obligations
+  without treating their previous representation as immutable. The target
+  remains self-contained; no central repository access is needed for execution.
+  Verify actual instruction loading before asserting coverage.
 - For OMP or another multi-agent runtime, check the installed version,
   config precedence, local instructions, subagent inheritance, and any
   persistent `RULES.md` behavior **before** asserting full coverage.
@@ -263,5 +264,19 @@ to agent policies, checkpoints, source, test logs, or PR descriptions.
   secret scanning, required evidence fields, contract tests). A linter cannot
   establish that all hardcoding or unsafe workarounds are absent; retain
   meaningful review and negative testing.
-- A candidate or draft branch is not merged adoption. Report only the verified
-  state; a publication or runtime-loading claim requires its own evidence.
+- Track rollout lifecycle separately from individual verification results:
+  `NOT STARTED` (no target work begun), `IN PROGRESS` (audit, candidate or PR),
+  `SOURCE ADOPTED` (target policy merged and independently read back), and
+  `ACCEPTED` (all required adoption obligations verified). Record blockers and
+  residual owners explicitly without treating transfer as waiver. A draft or
+  green PR is not source adoption. A superseded revision remains historical
+  evidence, not proof of adoption of a new revision; reconcile the relevant
+  delta instead of assuming automatic adoption or repeating unrelated work.
+- For each target and exact policy revision separately record source adoption,
+  actual agent instruction loading, mechanical enforcement, and each required
+  acceptance obligation using the evidence statuses in section 3. A document
+  or CI success cannot prove runtime loading or enforcement. Where a required
+  mechanism is absent or cannot be verified, report the specific gap and owner;
+  do not claim acceptance or silently weaken live settings. Prefer existing
+  native protections and narrowly scoped verifiable checks over a bespoke
+  universal hardcoding detector.
