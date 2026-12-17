@@ -59,7 +59,28 @@ test("frontmatter title and ISO 8601 timestamp date are required on knowledge no
   slugTitle.set("concepts/alpha.md", fm("alpha") + "# Alpha\n\nok");
   assert.throws(() => validate(slugTitle), /frontmatter title must not equal slug/);
 
+  const commentOnlyTitle = notes("ok");
+  commentOnlyTitle.set("concepts/alpha.md", "---\ntitle: # editorial note\ndate: \"2026-11-17T00:20:07+09:00\"\n---\n\n# Alpha\n\nok");
+  assert.throws(() => validate(commentOnlyTitle), /missing required frontmatter title/);
+
+  const slugWithComment = notes("ok");
+  slugWithComment.set("concepts/alpha.md", "---\ntitle: alpha # temporary\ndate: \"2026-11-17T00:20:07+09:00\"\n---\n\n# Alpha\n\nok");
+  assert.throws(() => validate(slugWithComment), /frontmatter title must not equal slug/);
+
+  const validWithInlineComment = notes("ok");
+  validWithInlineComment.set(
+    "concepts/alpha.md",
+    "---\ntitle: \"Alpha #1\" # heading note\ndate: \"2026-11-17T00:20:07+09:00\" # creation\n---\n\n# Alpha\n\nok"
+  );
+  assert.doesNotThrow(() => validate(validWithInlineComment));
+
   const dateOnly = notes("ok");
   dateOnly.set("concepts/alpha.md", fm("Alpha", "2026-11-17") + "# Alpha\n\nok");
   assert.throws(() => validate(dateOnly), /frontmatter date must be an ISO 8601 timestamp with timezone/);
+
+  for (const badOffset of ["2026-11-17T00:20:07+25:00", "2026-11-17T00:20:07+12:75"]) {
+    const invalidOffset = notes("ok");
+    invalidOffset.set("concepts/alpha.md", fm("Alpha", badOffset) + "# Alpha\n\nok");
+    assert.throws(() => validate(invalidOffset), /frontmatter date must be an ISO 8601 timestamp with timezone/);
+  }
 });

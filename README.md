@@ -63,6 +63,11 @@ ox0
 ## 최소 문서 템플릿
 
 ```markdown
+---
+title: "Topic"
+date: "YYYY-MM-DDTHH:MM:SS+09:00"
+---
+
 # Topic
 
 - Status: seed

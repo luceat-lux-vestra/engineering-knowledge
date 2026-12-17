@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Use the checked-out Quartz parser and its npm-ci lockfile.
 const require = createRequire(new URL("../../.quartz-src/package.json", import.meta.url));
+const yaml = require("js-yaml");
 const load = (name) => import(pathToFileURL(require.resolve(name)).href);
 const [{ unified }, { default: remarkParse }, { default: remarkFrontmatter }] =
   await Promise.all(["unified", "remark-parse", "remark-frontmatter"].map(load));
@@ -12,33 +13,30 @@ const parser = unified().use(remarkParse).use(remarkFrontmatter);
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const roots = ["README.md", "concepts", "patterns", "systems"];
 const ignored = new Set(["private", "templates", ".obsidian"]);
-const VALID_ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
-
-function parseScalar(raw) {
-  const value = String(raw).trim();
-  if (value.startsWith('"') && value.endsWith('"')) return JSON.parse(value);
-  if (value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replace(/''/g, "'");
-  return value;
-}
+const VALID_ISO_TIMESTAMP =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-](\d{2}):(\d{2}))$/;
 
 function parseYamlFrontmatter(yamlText) {
-  const fields = {};
-  for (const line of String(yamlText).replace(/\r\n/g, "\n").split("\n")) {
-    if (!line.trim() || line.trimStart().startsWith("#")) continue;
-    const match = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*?)\s*$/);
-    if (!match) continue;
-    fields[match[1]] = parseScalar(match[2]);
+  const parsed = yaml.load(String(yamlText), { schema: yaml.JSON_SCHEMA });
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("YAML frontmatter must be a mapping");
   }
-  return fields;
+  return parsed;
 }
 
 function isValidIsoTimestamp(value) {
-  if (!VALID_ISO_TIMESTAMP.test(value)) return false;
-  if (Number.isNaN(Date.parse(value))) return false;
-  const [datePart, timePart] = value.split("T");
-  const [y, m, d] = datePart.split("-").map(Number);
-  const [hh, mm, ss] = timePart.slice(0, 8).split(":").map(Number);
+  if (typeof value !== "string") return false;
+  const match = value.match(VALID_ISO_TIMESTAMP);
+  if (!match) return false;
+  const [, yStr, mStr, dStr, hhStr, mmStr, ssStr, tz, offHStr, offMStr] = match;
+  const [y, m, d, hh, mm, ss] = [yStr, mStr, dStr, hhStr, mmStr, ssStr].map(Number);
   if (hh > 23 || mm > 59 || ss > 59) return false;
+  if (tz !== "Z") {
+    const offH = Number(offHStr);
+    const offM = Number(offMStr);
+    if (offH > 23 || offM > 59) return false;
+  }
+  if (Number.isNaN(Date.parse(value))) return false;
   const check = new Date(Date.UTC(y, m - 1, d));
   return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d;
 }
@@ -118,8 +116,8 @@ export function validate(documents) {
           fields = {};
         }
         const slug = path.posix.basename(file, ".md");
-        const fmTitle = String(fields.title || "").trim();
-        const fmDate = String(fields.date || "").trim();
+        const fmTitle = typeof fields.title === "string" ? fields.title.trim() : "";
+        const fmDate = typeof fields.date === "string" ? fields.date.trim() : "";
         if (!fmTitle) {
           errors.push(file + ": missing required frontmatter title");
         } else if (fmTitle === slug) {
