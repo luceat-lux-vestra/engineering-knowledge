@@ -78,9 +78,18 @@ test("frontmatter title and ISO 8601 timestamp date are required on knowledge no
   dateOnly.set("concepts/alpha.md", fm("Alpha", "2026-11-17") + "# Alpha\n\nok");
   assert.throws(() => validate(dateOnly), /frontmatter date must be an ISO 8601 timestamp with timezone/);
 
-  for (const badOffset of ["2026-11-17T00:20:07+25:00", "2026-11-17T00:20:07+12:75"]) {
+  for (const badOffset of ["2026-11-17T00:20:07+25:00", "2026-11-17T00:20:07+12:75", "2026-11-17T00:20:07+09:00 "]) {
     const invalidOffset = notes("ok");
     invalidOffset.set("concepts/alpha.md", fm("Alpha", badOffset) + "# Alpha\n\nok");
     assert.throws(() => validate(invalidOffset), /frontmatter date must be an ISO 8601 timestamp with timezone/);
+  }
+
+  for (const forbidden of ["published: false", 'publishDate: "2026-11-17"']) {
+    const withForbidden = notes("ok");
+    withForbidden.set(
+      "concepts/alpha.md",
+      `---\ntitle: "Alpha"\ndate: "2026-11-17T00:20:07+09:00"\n${forbidden}\n---\n\n# Alpha\n\nok`
+    );
+    assert.throws(() => validate(withForbidden), /use frontmatter date instead of published\/publishDate/);
   }
 });

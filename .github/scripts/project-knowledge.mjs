@@ -117,11 +117,14 @@ export function validate(documents) {
         }
         const slug = path.posix.basename(file, ".md");
         const fmTitle = typeof fields.title === "string" ? fields.title.trim() : "";
-        const fmDate = typeof fields.date === "string" ? fields.date.trim() : "";
+        const fmDate = typeof fields.date === "string" ? fields.date : "";
         if (!fmTitle) {
           errors.push(file + ": missing required frontmatter title");
         } else if (fmTitle === slug) {
           errors.push(file + ": frontmatter title must not equal slug");
+        }
+        if (Object.hasOwn(fields, "published") || Object.hasOwn(fields, "publishDate")) {
+          errors.push(file + ": use frontmatter date instead of published/publishDate");
         }
         if (!isValidIsoTimestamp(fmDate)) {
           errors.push(file + ": frontmatter date must be an ISO 8601 timestamp with timezone");
