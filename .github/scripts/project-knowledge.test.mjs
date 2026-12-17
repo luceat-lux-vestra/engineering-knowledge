@@ -5,10 +5,13 @@ import path from "node:path";
 import test from "node:test";
 import { inventory, project, validate } from "./project-knowledge.mjs";
 
+const fm = (title, date = "2026-11-17T00:20:07+09:00") =>
+  `---\ntitle: "${title}"\ndate: "${date}"\n---\n\n`;
+
 const notes = (body) => new Map([
   ["README.md", "# Knowledge\n\n[Alpha](concepts/alpha.md)"],
-  ["concepts/alpha.md", "# Alpha\n\n" + body],
-  ["patterns/beta.md", "# Beta\n"],
+  ["concepts/alpha.md", fm("Alpha") + "# Alpha\n\n" + body],
+  ["patterns/beta.md", fm("Beta", "2026-11-18T09:24:38+09:00") + "# Beta\n"],
 ]);
 
 test("real Markdown links, references, code examples and Related links", () => {
@@ -37,7 +40,7 @@ test("projection only uses validated inventory; invalid input leaves output inta
   assert.equal(project(repo, output), 3);
   assert.equal(fs.readFileSync(path.join(output, "index.md"), "utf8"), notes("").get("README.md"));
   assert.equal(fs.existsSync(path.join(output, "docs")), false);
-  fs.writeFileSync(path.join(repo, "concepts", "alpha.md"), "[bad](missing.md)");
+  fs.writeFileSync(path.join(repo, "concepts", "alpha.md"), fm("Alpha") + "# Alpha\n\n[bad](missing.md)");
   assert.throws(() => project(repo, output), /broken/);
   assert.equal(fs.existsSync(path.join(output, "index.md")), true);
   fs.writeFileSync(path.join(repo, "concepts", "unexpected.txt"), "unreviewed");
@@ -45,4 +48,48 @@ test("projection only uses validated inventory; invalid input leaves output inta
   fs.rmSync(path.join(repo, "concepts", "unexpected.txt"));
   fs.symlinkSync(path.join(repo, "docs", "not-public.md"), path.join(repo, "concepts", "leak.md"));
   assert.throws(() => inventory(repo), /symlink/);
+});
+
+test("frontmatter title and ISO 8601 timestamp date are required on knowledge notes", () => {
+  const missing = notes("ok");
+  missing.set("concepts/alpha.md", "# Alpha\n\nok");
+  assert.throws(() => validate(missing), /missing required YAML frontmatter/);
+
+  const slugTitle = notes("ok");
+  slugTitle.set("concepts/alpha.md", fm("alpha") + "# Alpha\n\nok");
+  assert.throws(() => validate(slugTitle), /frontmatter title must not equal slug/);
+
+  const commentOnlyTitle = notes("ok");
+  commentOnlyTitle.set("concepts/alpha.md", "---\ntitle: # editorial note\ndate: \"2026-11-17T00:20:07+09:00\"\n---\n\n# Alpha\n\nok");
+  assert.throws(() => validate(commentOnlyTitle), /missing required frontmatter title/);
+
+  const slugWithComment = notes("ok");
+  slugWithComment.set("concepts/alpha.md", "---\ntitle: alpha # temporary\ndate: \"2026-11-17T00:20:07+09:00\"\n---\n\n# Alpha\n\nok");
+  assert.throws(() => validate(slugWithComment), /frontmatter title must not equal slug/);
+
+  const validWithInlineComment = notes("ok");
+  validWithInlineComment.set(
+    "concepts/alpha.md",
+    "---\ntitle: \"Alpha #1\" # heading note\ndate: \"2026-11-17T00:20:07+09:00\" # creation\n---\n\n# Alpha\n\nok"
+  );
+  assert.doesNotThrow(() => validate(validWithInlineComment));
+
+  const dateOnly = notes("ok");
+  dateOnly.set("concepts/alpha.md", fm("Alpha", "2026-11-17") + "# Alpha\n\nok");
+  assert.throws(() => validate(dateOnly), /frontmatter date must be an ISO 8601 timestamp with timezone/);
+
+  for (const badOffset of ["2026-11-17T00:20:07+25:00", "2026-11-17T00:20:07+12:75", "2026-11-17T00:20:07+09:00 "]) {
+    const invalidOffset = notes("ok");
+    invalidOffset.set("concepts/alpha.md", fm("Alpha", badOffset) + "# Alpha\n\nok");
+    assert.throws(() => validate(invalidOffset), /frontmatter date must be an ISO 8601 timestamp with timezone/);
+  }
+
+  for (const forbidden of ["published: false", 'publishDate: "2026-11-17"']) {
+    const withForbidden = notes("ok");
+    withForbidden.set(
+      "concepts/alpha.md",
+      `---\ntitle: "Alpha"\ndate: "2026-11-17T00:20:07+09:00"\n${forbidden}\n---\n\n# Alpha\n\nok`
+    );
+    assert.throws(() => validate(withForbidden), /use frontmatter date instead of published\/publishDate/);
+  }
 });

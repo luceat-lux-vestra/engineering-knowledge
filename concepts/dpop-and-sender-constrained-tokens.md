@@ -1,3 +1,8 @@
+---
+title: "DPoP and Sender-Constrained Tokens"
+date: "2026-11-18T06:42:04+09:00"
+---
+
 # DPoP and Sender-Constrained Tokens
 
 - Status: seed

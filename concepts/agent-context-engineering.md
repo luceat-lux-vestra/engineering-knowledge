@@ -1,3 +1,8 @@
+---
+title: "Agent Context Engineering"
+date: "2026-11-17T00:26:01+09:00"
+---
+
 # Agent Context Engineering
 
 - Status: learning

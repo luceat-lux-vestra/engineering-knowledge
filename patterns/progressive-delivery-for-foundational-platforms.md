@@ -1,3 +1,8 @@
+---
+title: "Progressive Delivery for Foundational Platforms"
+date: "2026-11-18T03:57:57+09:00"
+---
+
 # Progressive Delivery for Foundational Platforms
 
 - Status: seed

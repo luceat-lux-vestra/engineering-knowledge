@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Use the checked-out Quartz parser and its npm-ci lockfile.
 const require = createRequire(new URL("../../.quartz-src/package.json", import.meta.url));
+const yaml = require("js-yaml");
 const load = (name) => import(pathToFileURL(require.resolve(name)).href);
 const [{ unified }, { default: remarkParse }, { default: remarkFrontmatter }] =
   await Promise.all(["unified", "remark-parse", "remark-frontmatter"].map(load));
@@ -12,6 +13,33 @@ const parser = unified().use(remarkParse).use(remarkFrontmatter);
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const roots = ["README.md", "concepts", "patterns", "systems"];
 const ignored = new Set(["private", "templates", ".obsidian"]);
+const VALID_ISO_TIMESTAMP =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(Z|[+-](\d{2}):(\d{2}))$/;
+
+function parseYamlFrontmatter(yamlText) {
+  const parsed = yaml.load(String(yamlText), { schema: yaml.JSON_SCHEMA });
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("YAML frontmatter must be a mapping");
+  }
+  return parsed;
+}
+
+function isValidIsoTimestamp(value) {
+  if (typeof value !== "string") return false;
+  const match = value.match(VALID_ISO_TIMESTAMP);
+  if (!match) return false;
+  const [, yStr, mStr, dStr, hhStr, mmStr, ssStr, tz, offHStr, offMStr] = match;
+  const [y, m, d, hh, mm, ss] = [yStr, mStr, dStr, hhStr, mmStr, ssStr].map(Number);
+  if (hh > 23 || mm > 59 || ss > 59) return false;
+  if (tz !== "Z") {
+    const offH = Number(offHStr);
+    const offM = Number(offMStr);
+    if (offH > 23 || offM > 59) return false;
+  }
+  if (Number.isNaN(Date.parse(value))) return false;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d;
+}
 
 export function inventory(repository) {
   const documents = new Map();
@@ -75,6 +103,34 @@ export function validate(documents) {
   }
   const errors = [];
   for (const [file, tree] of parsed) {
+    if (file !== "README.md") {
+      const yamlNode = tree.children[0]?.type === "yaml" ? tree.children[0] : null;
+      if (!yamlNode) {
+        errors.push(file + ": missing required YAML frontmatter (title, date)");
+      } else {
+        let fields;
+        try {
+          fields = parseYamlFrontmatter(yamlNode.value);
+        } catch (error) {
+          errors.push(file + ": invalid YAML frontmatter: " + error.message);
+          fields = {};
+        }
+        const slug = path.posix.basename(file, ".md");
+        const fmTitle = typeof fields.title === "string" ? fields.title.trim() : "";
+        const fmDate = typeof fields.date === "string" ? fields.date : "";
+        if (!fmTitle) {
+          errors.push(file + ": missing required frontmatter title");
+        } else if (fmTitle === slug) {
+          errors.push(file + ": frontmatter title must not equal slug");
+        }
+        if (Object.hasOwn(fields, "published") || Object.hasOwn(fields, "publishDate")) {
+          errors.push(file + ": use frontmatter date instead of published/publishDate");
+        }
+        if (!isValidIsoTimestamp(fmDate)) {
+          errors.push(file + ": frontmatter date must be an ISO 8601 timestamp with timezone");
+        }
+      }
+    }
     const definitions = new Map();
     visit(tree, (node) => {
       if (node.type === "definition" && !definitions.has(node.identifier)) {

@@ -1,3 +1,8 @@
+---
+title: "Structured Concurrency"
+date: "2026-11-18T06:42:01+09:00"
+---
+
 # Structured Concurrency
 
 - Status: seed

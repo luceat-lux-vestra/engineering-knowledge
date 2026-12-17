@@ -1,3 +1,8 @@
+---
+title: "Technical Debt as Learning Debt"
+date: "2026-11-18T09:24:42+09:00"
+---
+
 # Technical Debt as Learning Debt
 
 - Status: seed
