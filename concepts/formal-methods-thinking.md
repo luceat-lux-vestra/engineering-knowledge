@@ -1,3 +1,8 @@
+---
+title: "Formal Methods Thinking"
+date: "2026-11-18T06:42:12+09:00"
+---
+
 # Formal Methods Thinking
 
 - Status: seed

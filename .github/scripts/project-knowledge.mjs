@@ -12,6 +12,36 @@ const parser = unified().use(remarkParse).use(remarkFrontmatter);
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const roots = ["README.md", "concepts", "patterns", "systems"];
 const ignored = new Set(["private", "templates", ".obsidian"]);
+const VALID_ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function parseScalar(raw) {
+  const value = String(raw).trim();
+  if (value.startsWith('"') && value.endsWith('"')) return JSON.parse(value);
+  if (value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replace(/''/g, "'");
+  return value;
+}
+
+function parseYamlFrontmatter(yamlText) {
+  const fields = {};
+  for (const line of String(yamlText).replace(/\r\n/g, "\n").split("\n")) {
+    if (!line.trim() || line.trimStart().startsWith("#")) continue;
+    const match = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*?)\s*$/);
+    if (!match) continue;
+    fields[match[1]] = parseScalar(match[2]);
+  }
+  return fields;
+}
+
+function isValidIsoTimestamp(value) {
+  if (!VALID_ISO_TIMESTAMP.test(value)) return false;
+  if (Number.isNaN(Date.parse(value))) return false;
+  const [datePart, timePart] = value.split("T");
+  const [y, m, d] = datePart.split("-").map(Number);
+  const [hh, mm, ss] = timePart.slice(0, 8).split(":").map(Number);
+  if (hh > 23 || mm > 59 || ss > 59) return false;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 && check.getUTCDate() === d;
+}
 
 export function inventory(repository) {
   const documents = new Map();
@@ -75,6 +105,31 @@ export function validate(documents) {
   }
   const errors = [];
   for (const [file, tree] of parsed) {
+    if (file !== "README.md") {
+      const yamlNode = tree.children[0]?.type === "yaml" ? tree.children[0] : null;
+      if (!yamlNode) {
+        errors.push(file + ": missing required YAML frontmatter (title, date)");
+      } else {
+        let fields;
+        try {
+          fields = parseYamlFrontmatter(yamlNode.value);
+        } catch (error) {
+          errors.push(file + ": invalid YAML frontmatter: " + error.message);
+          fields = {};
+        }
+        const slug = path.posix.basename(file, ".md");
+        const fmTitle = String(fields.title || "").trim();
+        const fmDate = String(fields.date || "").trim();
+        if (!fmTitle) {
+          errors.push(file + ": missing required frontmatter title");
+        } else if (fmTitle === slug) {
+          errors.push(file + ": frontmatter title must not equal slug");
+        }
+        if (!isValidIsoTimestamp(fmDate)) {
+          errors.push(file + ": frontmatter date must be an ISO 8601 timestamp with timezone");
+        }
+      }
+    }
     const definitions = new Map();
     visit(tree, (node) => {
       if (node.type === "definition" && !definitions.has(node.identifier)) {

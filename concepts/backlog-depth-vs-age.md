@@ -1,3 +1,8 @@
+---
+title: "Backlog Depth vs Age"
+date: "2026-11-18T03:58:00+09:00"
+---
+
 # Backlog Depth vs Age
 
 - Status: learning

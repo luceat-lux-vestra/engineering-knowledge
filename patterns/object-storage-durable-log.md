@@ -1,3 +1,8 @@
+---
+title: "Object Storage as a Durable Log"
+date: "2026-11-18T06:42:15+09:00"
+---
+
 # Object Storage as a Durable Log
 
 - Status: seed

@@ -1,3 +1,8 @@
+---
+title: "Random Access Parquet"
+date: "2026-11-17T00:20:10+09:00"
+---
+
 # Random Access Parquet
 
 - Status: seed
