@@ -59,11 +59,11 @@ jobs:
 
       - name: Install configured Quartz plugins
         working-directory: .quartz-src
-        run: npx quartz plugin install --from-config
+        run: node ../.github/scripts/run-quartz.mjs plugin install --from-config
 
       - name: Build Quartz
         working-directory: .quartz-src
-        run: npx quartz build
+        run: node ../.github/scripts/run-quartz.mjs build
 
       - name: Upload GitHub Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
