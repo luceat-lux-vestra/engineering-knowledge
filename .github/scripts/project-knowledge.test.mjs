@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { inventory, project, removeRenderedDuplicate, validate } from "./project-knowledge.mjs";
+import { inventory, project, polishRenderedPage, polishRenderedTitles, validate } from "./project-knowledge.mjs";
 
 const fm = (title, date = "2026-11-17T00:20:07+09:00") =>
   `---\ntitle: "${title}"\ndate: "${date}"\n---\n\n`;
@@ -94,20 +94,39 @@ test("frontmatter title and ISO 8601 timestamp date are required on knowledge no
   }
 });
 
-test("rendered title suppression preserves exact Unicode, punctuation and alias fragments", async () => {
-  const input = (h1, title) => '<h1 data-quartz-component="ArticleTitle">' + title +
-    '</h1><article data-quartz-component="ContentPage"><div>' + h1 + '</div></article>';
-  for (const [display, title, slug] of [["C++", "C++", "c"], ["가상 스레드", "가상 스레드", "가상-스레드"],
-      ["Alpha &amp; Beta", "Alpha & Beta", "alpha--beta"]]) {
-    const original = `<h1 id="${slug}"><span id="alias"></span>${display}</h1>`;
-    const rest = `<h2 id="${slug}-1">Section</h2><a href="#${slug}">Original fragment</a><pre>keep code</pre>`;
-    const output = await removeRenderedDuplicate(input(original + rest, display), title, true);
-    assert.equal(output, input(`<span id="${slug}"></span><span id="alias"></span>` + rest, display));
+const article = (body, title, id = "") =>
+  `<h1 data-quartz-component="ArticleTitle"${id ? ` id="${id}"` : ""}>${title}</h1>` +
+  `<article data-quartz-component="ContentPage"><div class="markdown-rendered">${body}</div></article>`;
+
+test("deduplication preserves TOC heading targets, aliases and surrounding bytes", async () => {
+  for (const [title, slug] of [["C++", "c"], ["가상 스레드", "가상-스레드"], ["Alpha &amp; Beta", "alpha--beta"]]) {
+    const tail = `<h2 id="${slug}-1">Section</h2><a href="#${slug}">Original fragment</a><pre>keep code</pre>`;
+    const before = article(`<div class="el-h1"><h1 id="${slug}"><span id="alias"></span><em>${title}</em></h1></div>` + tail, title);
+    const result = await polishRenderedPage(before);
+    assert.equal(result.html, article('<div class="el-h1"><span id="alias"></span></div>' + tail, title, slug));
   }
-  const noHeading = input("<p>Body</p>", "Unmatched");
-  assert.equal(await removeRenderedDuplicate(noHeading, "Unmatched", false), noHeading);
-  const mismatch = input("<h1 id=\"different\">Different</h1>", "Unmatched");
-  assert.equal(await removeRenderedDuplicate(mismatch, "Unmatched", false), mismatch);
-  await assert.rejects(removeRenderedDuplicate(mismatch, "Unmatched", true), /expected redundant/);
-  await assert.rejects(removeRenderedDuplicate(mismatch, "Missing", false), /unexpected Quartz article title/);
+  for (const body of ["<p>Body</p>", "<h1>Other title</h1>", "<p>Intro</p><h1>Alpha</h1>",
+    '<h1><a href="https://example.com">Alpha</a></h1>']) {
+    const original = article(body, "Alpha");
+    assert.equal((await polishRenderedPage(original)).html, original);
+  }
+  await assert.rejects(polishRenderedPage('<article data-quartz-component="ContentPage"></article>'), /unexpected Quartz title/);
+});
+
+test("rendered output processing skips folder layouts, alias redirects, home and RSS", async (t) => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "ek-rendered-"));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(out, "guides"));
+  const originals = {
+    "index.html": article('<h1 id="alpha">Alpha</h1>', "Alpha"),
+    "folder.html": '<div data-quartz-component="FolderPage"><article><h1>Folder</h1></article></div>',
+    "alias.html": '<link rel="canonical" href="/guides/custom">',
+    "index.xml": "<rss>unchanged</rss>",
+    "guides/custom.html": article('<h1 id="alpha">Alpha</h1>', "Alpha"),
+  };
+  for (const [file, content] of Object.entries(originals)) fs.writeFileSync(path.join(out, file), content);
+  assert.equal(await polishRenderedTitles(out), 1);
+  for (const [file, content] of Object.entries(originals))
+    assert.equal(fs.readFileSync(path.join(out, file), "utf8"),
+      file === "guides/custom.html" ? article("", "Alpha", "alpha") : content);
 });

@@ -203,81 +203,102 @@ export function project(repository, output) {
   return documents.size;
 }
 
-// Use output offsets to change only the duplicate rendered heading. Quartz
-// remains authoritative for heading/alias IDs and numbering elsewhere.
-export async function removeRenderedDuplicate(html, title, redundant) {
+// Use Quartz’s actual rendered pages and offsets: aliases, folder pages and
+// permalink collision fallbacks are resolved by Quartz, not reimplemented here.
+export async function polishRenderedPage(html) {
   const { parse } = await load("parse5");
-  const get = (node, name) => node.attrs?.find((attr) => attr.name === name)?.value;
+  const attr = (node, name) => node.attrs?.find((a) => a.name === name)?.value;
   const walk = (node, cb) => {
     cb(node);
     for (const child of node.childNodes ?? []) walk(child, cb);
   };
   const inspect = (source) => {
-    const titleNodes = [], articles = [], ids = new Map();
+    const titles = [], articles = [], ids = new Map();
     walk(parse(source, { sourceCodeLocationInfo: true }), (node) => {
-      if (node.tagName === "h1" && get(node, "data-quartz-component") === "ArticleTitle") titleNodes.push(node);
-      if (node.tagName === "article" && get(node, "data-quartz-component") === "ContentPage") articles.push(node);
-      const id = get(node, "id");
+      if (node.tagName === "h1" && attr(node, "data-quartz-component") === "ArticleTitle") titles.push(node);
+      if (node.tagName === "article" && attr(node, "data-quartz-component") === "ContentPage") articles.push(node);
+      const id = attr(node, "id");
       if (id) ids.set(id, (ids.get(id) ?? 0) + 1);
     });
-    if (titleNodes.length !== 1 || articles.length !== 1) throw new Error("unexpected Quartz title or article structure");
-    const text = (node) => node.nodeName === "#text" ? node.value :
-      (get(node, "aria-hidden") === "true" ? "" : (node.childNodes ?? []).map(text).join(""));
-    if (text(titleNodes[0]).trim() !== title) throw new Error("unexpected Quartz article title");
-    const headings = [];
-    walk(articles[0], (node) => { if (node.tagName === "h1") headings.push(node); });
-    return { headings, ids, text };
+    return { titles, articles, ids };
   };
-  const { headings, ids, text } = inspect(html);
-  const first = headings[0];
-  if (!redundant) return html;
-  if (first?.tagName !== "h1" || (get(first, "data-heading") ?? text(first)).trim() !== title ||
-      !first.sourceCodeLocation?.endTag) throw new Error("expected redundant leading Quartz heading");
+  const { titles, articles, ids } = inspect(html);
+  if (articles.length === 0) return { html, note: false };
+  if (titles.length !== 1 || articles.length !== 1) throw new Error("unexpected Quartz title or article structure");
+  const [title] = titles;
+  const [article] = articles;
+  const elements = (node) => node.childNodes.filter((child) => child.tagName ||
+    (child.nodeName === "#text" && child.value.trim()));
+  const hasClass = (node, value) => (attr(node, "class") ?? "").split(/\s+/).includes(value);
+  // Quartz Obsidian styling wraps the authored blocks. Never search past
+  // the first block: a later H1 is a meaningful authored section.
+  let first = elements(article)[0];
+  if (first?.tagName === "div" && hasClass(first, "markdown-rendered")) first = elements(first)[0];
+  if (first?.tagName === "div" && hasClass(first, "el-h1")) first = elements(first)[0];
+  const text = (node) => node.nodeName === "#text" ? node.value :
+    (attr(node, "aria-hidden") === "true" ? "" : (node.childNodes ?? []).map(text).join(""));
+  if (first?.tagName !== "h1" || text(first).trim() !== text(title).trim()) return { html, note: true };
+  if (!first.sourceCodeLocation?.endTag || !title.sourceCodeLocation?.startTag || attr(title, "id"))
+    throw new Error("unsupported Quartz title markup");
   const fragments = [];
+  let interactive = false;
   walk(first, (node) => {
-    const id = get(node, "id");
+    if (["a", "button", "input", "img", "svg", "math"].includes(node.tagName) &&
+        attr(node, "aria-hidden") !== "true") {
+      let hidden = false;
+      for (let current = node.parentNode; current !== first; current = current.parentNode)
+        hidden ||= attr(current, "aria-hidden") === "true";
+      interactive ||= !hidden;
+    }
+    const id = attr(node, "id");
     if (id) fragments.push(id);
   });
+  if (interactive) return { html, note: true };
   const escape = (value) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
   const { startOffset, endOffset } = first.sourceCodeLocation;
-  const anchors = fragments.map((id) => `<span id="${escape(id)}"></span>`).join("");
-  const result = html.slice(0, startOffset) + anchors + html.slice(endOffset);
-  const checked = inspect(result);
-  if (checked.headings.length !== headings.length - 1 ||
-      checked.ids.size !== ids.size || [...ids].some(([id, count]) => checked.ids.get(id) !== count))
+  const mainId = attr(first, "id");
+  const aliases = fragments.filter((id, index) => id !== mainId || index !== 0);
+  const anchors = aliases.map((id) => `<span id="${escape(id)}"></span>`).join("");
+  let replaced = html.slice(0, startOffset) + anchors + html.slice(endOffset);
+  // Keep the primary ID on a real heading so the Quartz TOC tracks it.
+  if (mainId) {
+    const offset = title.sourceCodeLocation.startTag.endOffset - 1;
+    if (offset >= startOffset) throw new Error("unexpected Quartz title order");
+    replaced = replaced.slice(0, offset) + ` id="${escape(mainId)}"` + replaced.slice(offset);
+  }
+  const checked = inspect(replaced);
+  if (checked.titles.length !== 1 || checked.articles.length !== 1 || checked.ids.size !== ids.size ||
+      [...ids].some(([id, count]) => checked.ids.get(id) !== count))
     throw new Error("Quartz title removal did not preserve heading fragments");
-  return result;
+  return { html: replaced, note: true };
 }
 
-async function polishRenderedTitles(repository, out) {
-  const { slugifyFilePath } = await import(new URL("../../.quartz-src/node_modules/@quartz-community/utils/dist/path.js", import.meta.url));
+export async function polishRenderedTitles(out) {
   const changes = [];
-  for (const [file, source] of inventory(repository)) {
-    if (file === "README.md") continue;
-    const [frontmatter, first] = parser.parse(source).children;
-    const title = parseYamlFrontmatter(frontmatter.value).title.trim();
-    const redundant = first?.type === "heading" && first.depth === 1 &&
-      first.children.length === 1 && first.children[0].type === "text" &&
-      textOf(first).trim() === title;
-    const target = path.join(out, slugifyFilePath(file, true) + ".html");
+  let notes = 0;
+  for (const file of fs.readdirSync(out, { recursive: true }).filter((f) => f.endsWith(".html")).sort()) {
+    if (file === "index.html") continue;
+    const target = path.join(out, file);
     const html = fs.readFileSync(target, "utf8");
     try {
-      const revised = await removeRenderedDuplicate(html, title, redundant);
-      if (html !== revised) changes.push([target, revised]);
-    } catch (error) {
-      throw new Error(file + ": " + error.message);
-    }
+      const result = await polishRenderedPage(html);
+      if (result.note) notes++;
+      if (html !== result.html) changes.push([target, result.html]);
+    } catch (error) { throw new Error(file + ": " + error.message); }
   }
+  if (notes === 0) throw new Error("Quartz did not render any article pages");
   for (const [target, html] of changes) fs.writeFileSync(target, html);
   return changes.length;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "--polish-titles") {
-    const count = await polishRenderedTitles(root, path.join(root, ".quartz-src", "public"));
+    const count = await polishRenderedTitles(path.join(root, ".quartz-src", "public"));
     console.log("Quartz title and fragment check: PASS (" + count + " deduplicated notes)");
-  } else {
+  } else if (process.argv.length === 2) {
     const count = project(root, path.join(root, ".quartz-src", "content"));
     console.log("Knowledge validation and projection: PASS (" + count + " Markdown files)");
+  } else {
+    throw new Error("unknown projection argument");
   }
 }
