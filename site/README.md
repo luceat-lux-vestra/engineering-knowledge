@@ -22,8 +22,14 @@ Inspect it with `git ls-tree HEAD .quartz-src`. The approved upstream channel
 is the `v5` branch in `.gitmodules`; native Dependabot `gitsubmodule` manages
 reviewed gitlink updates, and `github-actions` manages Action SHAs. A submodule
 PR must pass the same full Quartz validation as any other PR. Do not copy the
-current SHA into documentation or introduce another updater. Node uses the
-provider's newest LTS selector with `check-latest: true`; runner `ubuntu-latest`.
+current SHA into documentation or introduce another updater. On a clean
+checkout, `bash .github/scripts/build-quartz-bun.sh` runs the publication build
+with the exact Bun version pinned in the workflow. Bun imports the pinned
+Quartz package lock and installs from the generated lock in frozen mode.
+GitHub's action host runtime is separate from the site runtime. Configured
+plugins must already be in Quartz's locked dependencies; the build rejects
+external installer paths and fails if any shell step tries to invoke
+`node`, `npm` or `npx`.
 
 ## Canonical Pages URL
 
