@@ -240,20 +240,20 @@ export async function polishRenderedPage(html) {
   if (first?.tagName !== "h1" || text(first).trim() !== text(title).trim()) return { html, note: true };
   if (!first.sourceCodeLocation?.endTag || !title.sourceCodeLocation?.startTag || attr(title, "id"))
     throw new Error("unsupported Quartz title markup");
+  // Only text plus Quartz's own generated decorations is redundant.
+  // Authored formatting (especially strike-through), links and embeds carry
+  // meaning that the native ArticleTitle's plain string cannot replace.
+  const generated = (node) =>
+    (node.tagName === "span" && (hasClass(node, "heading-alias") ||
+      (hasClass(node, "heading-collapse-indicator") && attr(node, "aria-hidden") === "true"))) ||
+    (node.tagName === "a" && attr(node, "role") === "anchor" && attr(node, "aria-hidden") === "true");
+  if (elements(first).some((node) => node.nodeName !== "#text" && !generated(node)))
+    return { html, note: true };
   const fragments = [];
-  let interactive = false;
   walk(first, (node) => {
-    if (["a", "button", "input", "img", "svg", "math"].includes(node.tagName) &&
-        attr(node, "aria-hidden") !== "true") {
-      let hidden = false;
-      for (let current = node.parentNode; current !== first; current = current.parentNode)
-        hidden ||= attr(current, "aria-hidden") === "true";
-      interactive ||= !hidden;
-    }
     const id = attr(node, "id");
     if (id) fragments.push(id);
   });
-  if (interactive) return { html, note: true };
   const escape = (value) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
   const { startOffset, endOffset } = first.sourceCodeLocation;
   const mainId = attr(first, "id");
@@ -292,7 +292,7 @@ export async function polishRenderedTitles(out) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv[2] === "--polish-titles") {
+  if (process.argv.length === 3 && process.argv[2] === "--polish-titles") {
     const count = await polishRenderedTitles(path.join(root, ".quartz-src", "public"));
     console.log("Quartz title and fragment check: PASS (" + count + " deduplicated notes)");
   } else if (process.argv.length === 2) {

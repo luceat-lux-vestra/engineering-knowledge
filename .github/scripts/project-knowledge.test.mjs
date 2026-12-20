@@ -101,11 +101,12 @@ const article = (body, title, id = "") =>
 test("deduplication preserves TOC heading targets, aliases and surrounding bytes", async () => {
   for (const [title, slug] of [["C++", "c"], ["가상 스레드", "가상-스레드"], ["Alpha &amp; Beta", "alpha--beta"]]) {
     const tail = `<h2 id="${slug}-1">Section</h2><a href="#${slug}">Original fragment</a><pre>keep code</pre>`;
-    const before = article(`<div class="el-h1"><h1 id="${slug}"><span id="alias"></span><em>${title}</em></h1></div>` + tail, title);
+    const before = article(`<div class="el-h1"><h1 id="${slug}"><span class="heading-alias" id="alias"></span>${title}</h1></div>` + tail, title);
     const result = await polishRenderedPage(before);
     assert.equal(result.html, article('<div class="el-h1"><span id="alias"></span></div>' + tail, title, slug));
   }
   for (const body of ["<p>Body</p>", "<h1>Other title</h1>", "<p>Intro</p><h1>Alpha</h1>",
+    '<h1><em>Alpha</em></h1>', '<h1><del>Alpha</del></h1>', '<h1><code>Alpha</code></h1>',
     '<h1><a href="https://example.com">Alpha</a></h1>']) {
     const original = article(body, "Alpha");
     assert.equal((await polishRenderedPage(original)).html, original);
