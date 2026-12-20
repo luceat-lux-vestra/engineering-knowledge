@@ -33,7 +33,7 @@ export PATH="$tripwire:$PATH"
   bun install --lockfile-only
   bun install --frozen-lockfile
 )
-(cd .github/scripts && bun test ./project-knowledge.test.mjs)
+(cd .github/scripts && bun test ./project-knowledge.test.mjs ./locked-quartz-plugins.test.mjs)
 bun .github/scripts/project-knowledge.mjs
 cp site/quartz.config.yaml .quartz-src/quartz.config.yaml
 (
@@ -41,16 +41,19 @@ cp site/quartz.config.yaml .quartz-src/quartz.config.yaml
   bun - <<'JS'
 import { existsSync, readFileSync } from "node:fs";
 import { parse } from "yaml";
+import { requireLockedQuartzPlugins } from "../.github/scripts/locked-quartz-plugins.mjs";
 
-const config = parse(readFileSync("quartz.config.yaml", "utf8"));
-const { dependencies } = JSON.parse(readFileSync("package.json", "utf8"));
-if (config.extends || !Array.isArray(config.plugins) || !config.plugins.length ||
-    existsSync("quartz.lock.json") || config.plugins.some(({ source }) =>
-      typeof source !== "string" || !/^@quartz-community\/[a-z0-9-]+$/.test(source) ||
-      !Object.hasOwn(dependencies, source) ||
-      !existsSync(`node_modules/${source}/package.json`))) {
-  throw new Error("The Bun-only Quartz build requires every configured plugin in the locked host dependency tree.");
-}
+const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
+if (existsSync("quartz.lock.json")) throw new Error("The Bun-only Quartz build does not use a separate plugin lock.");
+requireLockedQuartzPlugins(
+  parse(readFileSync("quartz.config.yaml", "utf8")),
+  readJson("package.json"),
+  readJson("package-lock.json"),
+  (source) => {
+    const file = `node_modules/${source}/package.json`;
+    return existsSync(file) ? readJson(file) : null;
+  },
+);
 JS
   bun quartz/bootstrap-cli.mjs plugin install --from-config
   bun quartz/bootstrap-cli.mjs build
