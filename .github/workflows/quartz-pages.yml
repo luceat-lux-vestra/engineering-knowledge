@@ -65,8 +65,8 @@ jobs:
         working-directory: .quartz-src
         run: npx quartz build
 
-      - name: Verify rendered note titles and fragments
-        run: node .github/scripts/project-knowledge.mjs --verify-titles
+      - name: Deduplicate rendered note titles and verify fragments
+        run: node .github/scripts/project-knowledge.mjs --polish-titles
 
       - name: Upload GitHub Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

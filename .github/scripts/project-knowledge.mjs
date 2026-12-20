@@ -186,40 +186,6 @@ export function validate(documents) {
   if (errors.length) throw new Error(errors.join("\n"));
 }
 
-// The article-title component already presents frontmatter.title. Keep the
-// source unchanged and keep the old fragment target in the projected body.
-// Restrict the rewrite to simple text where the Quartz heading slug is
-// unambiguous; do not remove inline markup or change collision numbering.
-export function projectNote(content) {
-  const tree = parser.parse(content);
-  const [frontmatter, first] = tree.children;
-  if (frontmatter?.type !== "yaml" || first?.type !== "heading" || first.depth !== 1)
-    return content;
-  const value = parseYamlFrontmatter(frontmatter.value).title;
-  const title = typeof value === "string" ? value.trim() : "";
-  if (!title || !/^[A-Za-z0-9]+(?:[ -][A-Za-z0-9]+)*$/.test(title) ||
-      first.children.length !== 1 || first.children[0].type !== "text" ||
-      first.children[0].value !== title) return content;
-  const slug = title.toLowerCase().replaceAll(" ", "-");
-  let collision = false;
-  visit(tree, (node) => {
-    if (node !== first && node.type === "heading") {
-      const other = textOf(node).toLowerCase().replace(/[^a-z0-9 _-]/g, "").replaceAll(" ", "-");
-      if (other === slug) collision = true;
-    }
-    if (node.type === "html") collision = true;
-  });
-  if (collision) return content;
-  const { start, end } = first.position;
-  const tail = content.slice(end.offset);
-  const newline = tail.startsWith("\r\n") ? "\r\n" : "\n";
-  // Unlike an ATX heading, inline HTML opens a paragraph. Separate it
-  // from an immediately following link definition or indented code.
-  const needsBlank = /^\r?\n[^\r\n]/.test(tail) && !/^\r?\n[ \t]*(?:\r?\n|$)/.test(tail);
-  return content.slice(0, start.offset) + `<span id="${slug}"></span>` +
-    (needsBlank ? newline : "") + tail;
-}
-
 export function project(repository, output) {
   const documents = inventory(repository);
   validate(documents);
@@ -232,46 +198,84 @@ export function project(repository, output) {
   for (const [file, content] of documents) {
     const dest = path.join(output, file === "README.md" ? "index.md" : file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, file === "README.md" ? content : projectNote(content));
+    fs.writeFileSync(dest, content);
   }
   return documents.size;
 }
 
-export async function verifyProjectedTitles(documents, output) {
-  const { fromHtml } = await load("hast-util-from-html");
-  let checked = 0;
-  for (const [file, source] of documents) {
-    if (file === "README.md") continue;
-    const tree = parser.parse(source);
-    const title = parseYamlFrontmatter(tree.children[0].value).title.trim();
-    const changed = projectNote(source) !== source;
-    const first = tree.children[1];
-    const redundant = first?.type === "heading" && first.depth === 1 && textOf(first).trim() === title;
-    const slug = title.toLowerCase().replaceAll(" ", "-");
-    const page = fromHtml(fs.readFileSync(path.join(output, file.replace(/\.md$/, ".html")), "utf8"));
-    const headings = [];
-    const anchors = [];
-    visit(page, (node) => {
-      if (node.type !== "element") return;
-      if (node.tagName === "h1" &&
-          (node.properties.className?.includes("article-title") || textOf(node).trim() === title))
-        headings.push(node);
-      if (node.properties.id === slug) anchors.push(node);
+// Use output offsets to change only the duplicate rendered heading. Quartz
+// remains authoritative for heading/alias IDs and numbering elsewhere.
+export async function removeRenderedDuplicate(html, title, redundant) {
+  const { parse } = await load("parse5");
+  const get = (node, name) => node.attrs?.find((attr) => attr.name === name)?.value;
+  const walk = (node, cb) => {
+    cb(node);
+    for (const child of node.childNodes ?? []) walk(child, cb);
+  };
+  const inspect = (source) => {
+    const titleNodes = [], articles = [], ids = new Map();
+    walk(parse(source, { sourceCodeLocationInfo: true }), (node) => {
+      if (node.tagName === "h1" && get(node, "data-quartz-component") === "ArticleTitle") titleNodes.push(node);
+      if (node.tagName === "article" && get(node, "data-quartz-component") === "ContentPage") articles.push(node);
+      const id = get(node, "id");
+      if (id) ids.set(id, (ids.get(id) ?? 0) + 1);
     });
-    const articleTitles = headings.filter((node) => node.properties.className?.includes("article-title"));
-    if (articleTitles.length !== 1 || textOf(articleTitles[0]).trim() !== title ||
-        (redundant && headings.length !== 1) ||
-        (changed && (anchors.length !== 1 || anchors[0].tagName !== "span")))
-      throw new Error(file + ": expected one article title and the original heading fragment");
-    checked++;
+    if (titleNodes.length !== 1 || articles.length !== 1) throw new Error("unexpected Quartz title or article structure");
+    const text = (node) => node.nodeName === "#text" ? node.value :
+      (get(node, "aria-hidden") === "true" ? "" : (node.childNodes ?? []).map(text).join(""));
+    if (text(titleNodes[0]).trim() !== title) throw new Error("unexpected Quartz article title");
+    const headings = [];
+    walk(articles[0], (node) => { if (node.tagName === "h1") headings.push(node); });
+    return { headings, ids, text };
+  };
+  const { headings, ids, text } = inspect(html);
+  const first = headings[0];
+  if (!redundant) return html;
+  if (first?.tagName !== "h1" || (get(first, "data-heading") ?? text(first)).trim() !== title ||
+      !first.sourceCodeLocation?.endTag) throw new Error("expected redundant leading Quartz heading");
+  const fragments = [];
+  walk(first, (node) => {
+    const id = get(node, "id");
+    if (id) fragments.push(id);
+  });
+  const escape = (value) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  const { startOffset, endOffset } = first.sourceCodeLocation;
+  const anchors = fragments.map((id) => `<span id="${escape(id)}"></span>`).join("");
+  const result = html.slice(0, startOffset) + anchors + html.slice(endOffset);
+  const checked = inspect(result);
+  if (checked.headings.length !== headings.length - 1 ||
+      checked.ids.size !== ids.size || [...ids].some(([id, count]) => checked.ids.get(id) !== count))
+    throw new Error("Quartz title removal did not preserve heading fragments");
+  return result;
+}
+
+async function polishRenderedTitles(repository, out) {
+  const { slugifyFilePath } = await import(new URL("../../.quartz-src/node_modules/@quartz-community/utils/dist/path.js", import.meta.url));
+  const changes = [];
+  for (const [file, source] of inventory(repository)) {
+    if (file === "README.md") continue;
+    const [frontmatter, first] = parser.parse(source).children;
+    const title = parseYamlFrontmatter(frontmatter.value).title.trim();
+    const redundant = first?.type === "heading" && first.depth === 1 &&
+      first.children.length === 1 && first.children[0].type === "text" &&
+      textOf(first).trim() === title;
+    const target = path.join(out, slugifyFilePath(file, true) + ".html");
+    const html = fs.readFileSync(target, "utf8");
+    try {
+      const revised = await removeRenderedDuplicate(html, title, redundant);
+      if (html !== revised) changes.push([target, revised]);
+    } catch (error) {
+      throw new Error(file + ": " + error.message);
+    }
   }
-  return checked;
+  for (const [target, html] of changes) fs.writeFileSync(target, html);
+  return changes.length;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv[2] === "--verify-titles") {
-    const count = await verifyProjectedTitles(inventory(root), path.join(root, ".quartz-src", "public"));
-    console.log("Quartz title and fragment check: PASS (" + count + " projected notes)");
+  if (process.argv[2] === "--polish-titles") {
+    const count = await polishRenderedTitles(root, path.join(root, ".quartz-src", "public"));
+    console.log("Quartz title and fragment check: PASS (" + count + " deduplicated notes)");
   } else {
     const count = project(root, path.join(root, ".quartz-src", "content"));
     console.log("Knowledge validation and projection: PASS (" + count + " Markdown files)");
