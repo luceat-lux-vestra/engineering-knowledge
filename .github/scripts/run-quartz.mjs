@@ -31,7 +31,7 @@ export function resolveQuartzBin(checkout) {
   return executable;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const checkout = fileURLToPath(new URL("../../.quartz-src/", import.meta.url));
   // The executable's pinned shebang controls its Node flags, as it did under npx.
   const result = spawnSync(resolveQuartzBin(checkout), process.argv.slice(2), {

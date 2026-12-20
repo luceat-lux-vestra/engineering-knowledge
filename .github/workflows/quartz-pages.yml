@@ -54,7 +54,7 @@ jobs:
         run: bash .github/scripts/install-quartz.sh
 
       - name: Test knowledge validation and projection
-        run: node --test .github/scripts/project-knowledge.test.mjs .github/scripts/verify-quartz-install.test.mjs
+        run: node --test .github/scripts/project-knowledge.test.mjs .github/scripts/verify-quartz-install.test.mjs .github/scripts/run-quartz.test.mjs
 
       - name: Validate and project knowledge
         run: |
