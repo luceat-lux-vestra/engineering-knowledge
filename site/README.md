@@ -23,7 +23,12 @@ is the `v5` branch in `.gitmodules`; native Dependabot `gitsubmodule` manages
 reviewed gitlink updates, and `github-actions` manages Action SHAs. A submodule
 PR must pass the same full Quartz validation as any other PR. Do not copy the
 current SHA into documentation or introduce another updater. Node uses the
-provider's newest LTS selector with `check-latest: true`; runner `ubuntu-latest`.
+provider's newest LTS selector with `check-latest: true` for tests and the
+Quartz build; runner `ubuntu-latest`. Bun's pinned workflow version imports
+the Quartz gitlink's `package-lock.json` into a temporary lock, installs in
+frozen mode, and audits that resolved dependency set. This keeps the Quartz
+gitlink as the only lock authority. Advisory reporting is informational as
+before; a missing or incomplete audit fails the build.
 
 ## Canonical Pages URL
 

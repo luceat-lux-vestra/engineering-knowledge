@@ -42,15 +42,19 @@ jobs:
         with:
           node-version: 'lts/*'
           check-latest: true
-          cache: npm
-          cache-dependency-path: .quartz-src/package-lock.json
+          package-manager-cache: false
 
-      - name: Install Quartz
-        working-directory: .quartz-src
-        run: npm ci
+      - name: Set up Bun for dependency installation
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.3.14'
+          no-cache: true
+
+      - name: Install and audit Quartz dependencies
+        run: bash .github/scripts/install-quartz.sh
 
       - name: Test knowledge validation and projection
-        run: node --test .github/scripts/project-knowledge.test.mjs
+        run: node --test .github/scripts/project-knowledge.test.mjs .github/scripts/verify-quartz-install.test.mjs
 
       - name: Validate and project knowledge
         run: |
