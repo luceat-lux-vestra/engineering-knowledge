@@ -205,13 +205,19 @@ export function projectNote(content) {
   visit(tree, (node) => {
     if (node !== first && node.type === "heading") {
       const other = textOf(node).toLowerCase().replace(/[^a-z0-9 _-]/g, "").replaceAll(" ", "-");
-      if (other === slug || other.startsWith(slug + "-")) collision = true;
+      if (other === slug) collision = true;
     }
     if (node.type === "html") collision = true;
   });
   if (collision) return content;
   const { start, end } = first.position;
-  return content.slice(0, start.offset) + `<span id="${slug}"></span>` + content.slice(end.offset);
+  const tail = content.slice(end.offset);
+  const newline = tail.startsWith("\r\n") ? "\r\n" : "\n";
+  // Unlike an ATX heading, inline HTML opens a paragraph. Separate it
+  // from an immediately following link definition or indented code.
+  const needsBlank = /^\r?\n[^\r\n]/.test(tail) && !/^\r?\n[ \t]*(?:\r?\n|$)/.test(tail);
+  return content.slice(0, start.offset) + `<span id="${slug}"></span>` +
+    (needsBlank ? newline : "") + tail;
 }
 
 export function project(repository, output) {
@@ -231,13 +237,16 @@ export function project(repository, output) {
   return documents.size;
 }
 
-async function verifyProjectedTitles(repository, output) {
+export async function verifyProjectedTitles(documents, output) {
   const { fromHtml } = await load("hast-util-from-html");
   let checked = 0;
-  for (const [file, source] of inventory(repository)) {
-    if (file === "README.md" || projectNote(source) === source) continue;
+  for (const [file, source] of documents) {
+    if (file === "README.md") continue;
     const tree = parser.parse(source);
     const title = parseYamlFrontmatter(tree.children[0].value).title.trim();
+    const changed = projectNote(source) !== source;
+    const first = tree.children[1];
+    const redundant = first?.type === "heading" && first.depth === 1 && textOf(first).trim() === title;
     const slug = title.toLowerCase().replaceAll(" ", "-");
     const page = fromHtml(fs.readFileSync(path.join(output, file.replace(/\.md$/, ".html")), "utf8"));
     const headings = [];
@@ -249,9 +258,10 @@ async function verifyProjectedTitles(repository, output) {
         headings.push(node);
       if (node.properties.id === slug) anchors.push(node);
     });
-    if (headings.length !== 1 || textOf(headings[0]).trim() !== title ||
-        !headings[0].properties.className?.includes("article-title") ||
-        anchors.length !== 1 || anchors[0].tagName !== "span")
+    const articleTitles = headings.filter((node) => node.properties.className?.includes("article-title"));
+    if (articleTitles.length !== 1 || textOf(articleTitles[0]).trim() !== title ||
+        (redundant && headings.length !== 1) ||
+        (changed && (anchors.length !== 1 || anchors[0].tagName !== "span")))
       throw new Error(file + ": expected one article title and the original heading fragment");
     checked++;
   }
@@ -260,7 +270,7 @@ async function verifyProjectedTitles(repository, output) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === "--verify-titles") {
-    const count = await verifyProjectedTitles(root, path.join(root, ".quartz-src", "public"));
+    const count = await verifyProjectedTitles(inventory(root), path.join(root, ".quartz-src", "public"));
     console.log("Quartz title and fragment check: PASS (" + count + " projected notes)");
   } else {
     const count = project(root, path.join(root, ".quartz-src", "content"));

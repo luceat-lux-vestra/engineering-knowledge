@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { inventory, project, projectNote, validate } from "./project-knowledge.mjs";
+import { inventory, project, projectNote, validate, verifyProjectedTitles } from "./project-knowledge.mjs";
 
 const fm = (title, date = "2026-11-17T00:20:07+09:00") =>
   `---\ntitle: "${title}"\ndate: "${date}"\n---\n\n`;
@@ -104,4 +104,33 @@ test("Quartz projection replaces only the redundant first plain H1 with its frag
     const authored = fm("Alpha") + body;
     assert.equal(projectNote(authored), authored);
   }
+});
+
+test("distinct heading prefix is retained and block boundaries survive", () => {
+  const cases = [
+    ["\n[b]: /destination\n\n[Link][b]", "\n\n[b]: /destination\n\n[Link][b]"],
+    ["\n    code", "\n\n    code"],
+    ["\r\n    code", "\r\n\r\n    code"],
+    ["\n## Alpha Examples", "\n\n## Alpha Examples"],
+    ["\n \t\n    code", "\n \t\n    code"],
+  ];
+  for (const [tail, expected] of cases) {
+    assert.equal(projectNote(fm("Alpha") + "# Alpha" + tail), fm("Alpha") + '<span id="alpha"></span>' + expected);
+  }
+});
+
+test("HTML title verification rejects duplicate titles and missing anchors", async (t) => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "ek-rendered-"));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(out, "concepts"));
+  const file = path.join(out, "concepts", "alpha.html");
+  const authored = (source) => new Map([["concepts/alpha.md", fm("Alpha") + source]]);
+  const title = '<h1 class="article-title">Alpha</h1>';
+  fs.writeFileSync(file, title + '<span id="alpha"></span>');
+  assert.equal(await verifyProjectedTitles(authored("# Alpha"), out), 1);
+  fs.writeFileSync(file, title);
+  await assert.rejects(verifyProjectedTitles(authored("# Alpha"), out), /original heading fragment/);
+  assert.equal(await verifyProjectedTitles(authored("No authored H1"), out), 1);
+  fs.writeFileSync(file, title + '<h1 id="alpha"><em>Alpha</em></h1>');
+  await assert.rejects(verifyProjectedTitles(authored("# *Alpha*"), out), /one article title/);
 });
