@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { inventory, project, validate } from "./project-knowledge.mjs";
+import { inventory, project, projectNote, validate } from "./project-knowledge.mjs";
 
 const fm = (title, date = "2026-11-17T00:20:07+09:00") =>
   `---\ntitle: "${title}"\ndate: "${date}"\n---\n\n`;
@@ -91,5 +91,17 @@ test("frontmatter title and ISO 8601 timestamp date are required on knowledge no
       `---\ntitle: "Alpha"\ndate: "2026-11-17T00:20:07+09:00"\n${forbidden}\n---\n\n# Alpha\n\nok`
     );
     assert.throws(() => validate(withForbidden), /use frontmatter date instead of published\/publishDate/);
+  }
+});
+
+test("Quartz projection replaces only the redundant first plain H1 with its fragment", () => {
+  const source = fm("Alpha Example") + "# Alpha Example\n\n## Details\n\n[Top](#alpha-example)\n";
+  assert.equal(projectNote(source), source.replace("# Alpha Example", '<span id="alpha-example"></span>'));
+  assert.equal(projectNote(fm("Alpha") + "Alpha\n=====\n\nContent"), fm("Alpha") + '<span id="alpha"></span>\n\nContent');
+  for (const body of ["Body only", "## Alpha", "# Different", "Intro\n\n# Alpha",
+    "# **Alpha**", "# [Alpha](https://example.com)", "# Alpha\n\n## Alpha",
+    "# Alpha\n\n<table></table>"]) {
+    const authored = fm("Alpha") + body;
+    assert.equal(projectNote(authored), authored);
   }
 });

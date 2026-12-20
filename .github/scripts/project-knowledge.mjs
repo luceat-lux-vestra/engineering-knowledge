@@ -186,6 +186,34 @@ export function validate(documents) {
   if (errors.length) throw new Error(errors.join("\n"));
 }
 
+// The article-title component already presents frontmatter.title. Keep the
+// source unchanged and keep the old fragment target in the projected body.
+// Restrict the rewrite to simple text where the Quartz heading slug is
+// unambiguous; do not remove inline markup or change collision numbering.
+export function projectNote(content) {
+  const tree = parser.parse(content);
+  const [frontmatter, first] = tree.children;
+  if (frontmatter?.type !== "yaml" || first?.type !== "heading" || first.depth !== 1)
+    return content;
+  const value = parseYamlFrontmatter(frontmatter.value).title;
+  const title = typeof value === "string" ? value.trim() : "";
+  if (!title || !/^[A-Za-z0-9]+(?:[ -][A-Za-z0-9]+)*$/.test(title) ||
+      first.children.length !== 1 || first.children[0].type !== "text" ||
+      first.children[0].value !== title) return content;
+  const slug = title.toLowerCase().replaceAll(" ", "-");
+  let collision = false;
+  visit(tree, (node) => {
+    if (node !== first && node.type === "heading") {
+      const other = textOf(node).toLowerCase().replace(/[^a-z0-9 _-]/g, "").replaceAll(" ", "-");
+      if (other === slug || other.startsWith(slug + "-")) collision = true;
+    }
+    if (node.type === "html") collision = true;
+  });
+  if (collision) return content;
+  const { start, end } = first.position;
+  return content.slice(0, start.offset) + `<span id="${slug}"></span>` + content.slice(end.offset);
+}
+
 export function project(repository, output) {
   const documents = inventory(repository);
   validate(documents);
@@ -198,12 +226,44 @@ export function project(repository, output) {
   for (const [file, content] of documents) {
     const dest = path.join(output, file === "README.md" ? "index.md" : file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, content);
+    fs.writeFileSync(dest, file === "README.md" ? content : projectNote(content));
   }
   return documents.size;
 }
 
+async function verifyProjectedTitles(repository, output) {
+  const { fromHtml } = await load("hast-util-from-html");
+  let checked = 0;
+  for (const [file, source] of inventory(repository)) {
+    if (file === "README.md" || projectNote(source) === source) continue;
+    const tree = parser.parse(source);
+    const title = parseYamlFrontmatter(tree.children[0].value).title.trim();
+    const slug = title.toLowerCase().replaceAll(" ", "-");
+    const page = fromHtml(fs.readFileSync(path.join(output, file.replace(/\.md$/, ".html")), "utf8"));
+    const headings = [];
+    const anchors = [];
+    visit(page, (node) => {
+      if (node.type !== "element") return;
+      if (node.tagName === "h1" &&
+          (node.properties.className?.includes("article-title") || textOf(node).trim() === title))
+        headings.push(node);
+      if (node.properties.id === slug) anchors.push(node);
+    });
+    if (headings.length !== 1 || textOf(headings[0]).trim() !== title ||
+        !headings[0].properties.className?.includes("article-title") ||
+        anchors.length !== 1 || anchors[0].tagName !== "span")
+      throw new Error(file + ": expected one article title and the original heading fragment");
+    checked++;
+  }
+  return checked;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const count = project(root, path.join(root, ".quartz-src", "content"));
-  console.log("Knowledge validation and projection: PASS (" + count + " Markdown files)");
+  if (process.argv[2] === "--verify-titles") {
+    const count = await verifyProjectedTitles(root, path.join(root, ".quartz-src", "public"));
+    console.log("Quartz title and fragment check: PASS (" + count + " projected notes)");
+  } else {
+    const count = project(root, path.join(root, ".quartz-src", "content"));
+    console.log("Knowledge validation and projection: PASS (" + count + " Markdown files)");
+  }
 }
