@@ -255,7 +255,12 @@ export async function polishRenderedPage(html, { rootHomepage = false } = {}) {
       throw new Error("Quartz homepage title removal changed anchors");
     return { html: rewritten, note: false };
   }
-  if (first?.tagName !== "h1" || text(first).trim() !== text(title).trim()) return { html, note: true };
+  if (first?.tagName !== "h1") return { html, note: true };
+  const authoredTitle = text(title).trim();
+  // Pinned Quartz keeps the pre-SmartyPants title in data-heading even when
+  // apostrophes, dashes, quotation marks, or ellipses render differently.
+  if (text(first).trim() !== authoredTitle && attr(first, "data-heading")?.trim() !== authoredTitle)
+    return { html, note: true };
   if (!first.sourceCodeLocation?.endTag || !title.sourceCodeLocation?.startTag || attr(title, "id"))
     throw new Error("unsupported Quartz title markup");
   // Only text plus Quartz's own generated decorations is redundant.

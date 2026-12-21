@@ -146,3 +146,18 @@ test("root homepage preserves authored H1, anchor, and metadata instead of the g
   const anchored = before.replace('data-quartz-component="ArticleTitle"', 'data-quartz-component="ArticleTitle" id="other"');
   assert.equal((await polishRenderedPage(anchored, { rootHomepage: true })).html, anchored);
 });
+
+test("smart punctuation does not hide an otherwise plain duplicate title", async () => {
+  const title = "It's simple -- &quot;really&quot;...";
+  const heading = 'It’s simple — “really”…';
+  const source = '<h1 data-quartz-component="ArticleTitle">' + title + '</h1>' +
+    '<article data-quartz-component="ContentPage"><h1 id="simple" data-heading="' + title + '">' +
+    heading + '</h1></article>';
+  const { html } = await polishRenderedPage(source);
+  assert.match(html, /<h1 data-quartz-component="ArticleTitle" id="simple">/);
+  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
+  const authoredMarkup = source.replace(heading, '<del>' + heading + '</del>');
+  assert.equal((await polishRenderedPage(authoredMarkup)).html, authoredMarkup);
+  const differentTitle = source.replace('data-heading="' + title, 'data-heading="Different section');
+  assert.equal((await polishRenderedPage(differentTitle)).html, differentTitle);
+});
