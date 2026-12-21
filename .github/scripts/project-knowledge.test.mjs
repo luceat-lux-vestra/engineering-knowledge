@@ -161,3 +161,20 @@ test("smart punctuation does not hide an otherwise plain duplicate title", async
   const differentTitle = source.replace('data-heading="' + title, 'data-heading="Different section');
   assert.equal((await polishRenderedPage(differentTitle)).html, differentTitle);
 });
+
+test("decoration-shaped wrappers cannot erase authored formatting", async () => {
+  for (const decoration of [
+    '<span class="heading-alias"><em>Alpha</em></span>',
+    '<span class="heading-collapse-indicator" aria-hidden="true"><em>Alpha</em></span>',
+    '<a role="anchor" aria-hidden="true" href="#alpha"><em>Alpha</em></a>',
+  ]) {
+    const original = article('<h1 id="alpha">' + decoration + '</h1>', "Alpha");
+    assert.equal((await polishRenderedPage(original)).html, original);
+  }
+  const svg = '<svg viewBox="0 0 24 24"><path d="M2 2L4 4"></path></svg>';
+  const original = article(
+    '<h1 id="alpha"><span class="heading-alias" id="alternate"></span>' +
+    '<span class="heading-collapse-indicator" aria-hidden="true">' + svg + '</span>' +
+    'Alpha<a role="anchor" aria-hidden="true" href="#alpha">' + svg + '</a></h1>', "Alpha");
+  assert.equal((await polishRenderedPage(original)).html, article('<span id="alternate"></span>', "Alpha", "alpha"));
+});

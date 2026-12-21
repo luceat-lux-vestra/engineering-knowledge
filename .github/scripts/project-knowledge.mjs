@@ -266,10 +266,19 @@ export async function polishRenderedPage(html, { rootHomepage = false } = {}) {
   // Only text plus Quartz's own generated decorations is redundant.
   // Authored formatting (especially strike-through), links and embeds carry
   // meaning that the native ArticleTitle's plain string cannot replace.
+  const iconOnly = (node) => {
+    const children = node.childNodes ?? [];
+    if (children.length === 0) return true;
+    const [icon] = children;
+    return children.length === 1 && icon.tagName === "svg" &&
+      (icon.childNodes ?? []).every((shape) =>
+        shape.tagName === "path" && (shape.childNodes ?? []).length === 0);
+  };
   const generated = (node) =>
-    (node.tagName === "span" && (hasClass(node, "heading-alias") ||
-      (hasClass(node, "heading-collapse-indicator") && attr(node, "aria-hidden") === "true"))) ||
-    (node.tagName === "a" && attr(node, "role") === "anchor" && attr(node, "aria-hidden") === "true");
+    (node.tagName === "span" && ((hasClass(node, "heading-alias") &&
+      (node.childNodes ?? []).length === 0) ||
+      (hasClass(node, "heading-collapse-indicator") && attr(node, "aria-hidden") === "true" && iconOnly(node)))) ||
+    (node.tagName === "a" && attr(node, "role") === "anchor" && attr(node, "aria-hidden") === "true" && iconOnly(node));
   if (elements(first).some((node) => node.nodeName !== "#text" && !generated(node)))
     return { html, note: true };
   const fragments = [];
