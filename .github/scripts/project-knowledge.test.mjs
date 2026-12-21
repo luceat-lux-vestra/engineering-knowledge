@@ -168,7 +168,9 @@ test("decoration-shaped wrappers cannot erase authored formatting", async () => 
     '<span class="heading-collapse-indicator" aria-hidden="true"><em>Alpha</em></span>',
     '<a role="anchor" aria-hidden="true" href="#alpha"><em>Alpha</em></a>',
   ]) {
-    const original = article('<h1 id="alpha">' + decoration + '</h1>', "Alpha");
+    // aria-hidden omits the wrapper text from the visible comparison;
+    // use the pinned renderer's pre-render value to reach classification.
+    const original = article('<h1 id="alpha" data-heading="Alpha">' + decoration + '</h1>', "Alpha");
     assert.equal((await polishRenderedPage(original)).html, original);
   }
   const svg = '<svg viewBox="0 0 24 24"><path d="M2 2L4 4"></path></svg>';
@@ -177,4 +179,31 @@ test("decoration-shaped wrappers cannot erase authored formatting", async () => 
     '<span class="heading-collapse-indicator" aria-hidden="true">' + svg + '</span>' +
     'Alpha<a role="anchor" aria-hidden="true" href="#alpha">' + svg + '</a></h1>', "Alpha");
   assert.equal((await polishRenderedPage(original)).html, article('<span id="alternate"></span>', "Alpha", "alpha"));
+});
+
+test("unknown SVG shapes in exclusively Quartz decoration wrappers fail closed", async (t) => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "ek-quartz-future-"));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  const good = article('<h1 id="alpha">Alpha</h1>', "Alpha");
+  const unknown = '<svg viewBox="0 0 24 24"><title>link</title><circle r="4"></circle></svg>';
+  const known = '<svg viewBox="0 0 24 24"><path d="M2 2L4 4"></path></svg>';
+  for (const decoration of [
+    '<span class="heading-alias">' + unknown + '</span>',
+    '<span class="heading-collapse-indicator" aria-hidden="true">' + unknown + '</span>',
+    '<a role="anchor" aria-hidden="true" href="#alpha">' + unknown + '</a>',
+    '<a role="anchor" aria-hidden="true" href="#alpha">' + known + known + '</a>',
+  ]) {
+    const future = article('<h1 id="alpha" data-heading="Alpha">Alpha' + decoration + '</h1>', "Alpha");
+    fs.writeFileSync(path.join(out, "a-known.html"), good);
+    fs.writeFileSync(path.join(out, "z-unknown.html"), future);
+    await assert.rejects(polishRenderedTitles(out), /z-unknown.html: unsupported Quartz heading decoration markup/);
+    assert.equal(fs.readFileSync(path.join(out, "a-known.html"), "utf8"), good);
+    assert.equal(fs.readFileSync(path.join(out, "z-unknown.html"), "utf8"), future);
+    const formatted = future.replace(">Alpha" + decoration, "><del>Alpha</del>" + decoration);
+    assert.equal((await polishRenderedPage(formatted)).html, formatted);
+  }
+  const mixed = article('<h1 id="alpha" data-heading="Alpha">Alpha' +
+    '<a role="anchor" aria-hidden="true" href="#alpha">' + known +
+    '<em>Authored</em>' + unknown + '</a></h1>', "Alpha");
+  assert.equal((await polishRenderedPage(mixed)).html, mixed);
 });

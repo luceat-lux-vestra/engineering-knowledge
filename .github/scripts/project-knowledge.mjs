@@ -274,13 +274,24 @@ export async function polishRenderedPage(html, { rootHomepage = false } = {}) {
       (icon.childNodes ?? []).every((shape) =>
         shape.tagName === "path" && (shape.childNodes ?? []).length === 0);
   };
-  const generated = (node) =>
-    (node.tagName === "span" && ((hasClass(node, "heading-alias") &&
-      (node.childNodes ?? []).length === 0) ||
-      (hasClass(node, "heading-collapse-indicator") && attr(node, "aria-hidden") === "true" && iconOnly(node)))) ||
-    (node.tagName === "a" && attr(node, "role") === "anchor" && attr(node, "aria-hidden") === "true" && iconOnly(node));
-  if (elements(first).some((node) => node.nodeName !== "#text" && !generated(node)))
+  const decoration = (node) =>
+    (node.tagName === "span" && (hasClass(node, "heading-alias") ||
+      (hasClass(node, "heading-collapse-indicator") && attr(node, "aria-hidden") === "true"))) ||
+    (node.tagName === "a" && attr(node, "role") === "anchor" && attr(node, "aria-hidden") === "true");
+  const generated = (node) => decoration(node) &&
+    (node.tagName === "span" && hasClass(node, "heading-alias")
+      ? (node.childNodes ?? []).length === 0 : iconOnly(node));
+  const uncertain = elements(first).filter((node) => node.nodeName !== "#text" && !generated(node));
+  if (uncertain.length > 0) {
+    const unknownIcon = (node) => {
+      const children = elements(node);
+      return decoration(node) && children.length > 0 && children.every((child) => child.tagName === "svg");
+    };
+    // If the only difference is a new Quartz SVG decoration, stop instead
+    // of silently publishing the duplicate. Unrelated authored markup stays.
+    if (uncertain.every(unknownIcon)) throw new Error("unsupported Quartz heading decoration markup");
     return { html, note: true };
+  }
   const fragments = [];
   walk(first, (node) => {
     const id = attr(node, "id");
