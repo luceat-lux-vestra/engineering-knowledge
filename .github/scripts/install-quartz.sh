@@ -4,7 +4,12 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)/.quartz-src"
 test "$(git rev-parse HEAD)" = "$(git -C .. rev-parse HEAD:.quartz-src)"
 git ls-files --error-unmatch package-lock.json >/dev/null
-test ! -e bun.lock && test ! -e bun.lockb && test ! -e node_modules
+for generated in bun.lock bun.lockb node_modules; do
+  if [[ -e "$generated" || -L "$generated" ]]; then
+    printf 'Refusing preexisting Quartz install input: %s\n' "$generated" >&2
+    exit 1
+  fi
+done
 
 bun="$(command -v bun)"
 tmp="$(mktemp -d)"
