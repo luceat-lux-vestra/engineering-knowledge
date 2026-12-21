@@ -205,7 +205,7 @@ export function project(repository, output) {
 
 // Use Quartz’s actual rendered pages and offsets: aliases, folder pages and
 // permalink collision fallbacks are resolved by Quartz, not reimplemented here.
-export async function polishRenderedPage(html) {
+export async function polishRenderedPage(html, { rootHomepage = false } = {}) {
   const { parse } = await load("parse5");
   const attr = (node, name) => node.attrs?.find((a) => a.name === name)?.value;
   const walk = (node, cb) => {
@@ -214,16 +214,19 @@ export async function polishRenderedPage(html) {
   };
   const inspect = (source) => {
     const titles = [], articles = [], ids = new Map();
+    let bodySlug;
     walk(parse(source, { sourceCodeLocationInfo: true }), (node) => {
+      if (node.tagName === "body") bodySlug = attr(node, "data-slug");
       if (node.tagName === "h1" && attr(node, "data-quartz-component") === "ArticleTitle") titles.push(node);
       if (node.tagName === "article" && attr(node, "data-quartz-component") === "ContentPage") articles.push(node);
       const id = attr(node, "id");
       if (id) ids.set(id, (ids.get(id) ?? 0) + 1);
     });
-    return { titles, articles, ids };
+    return { titles, articles, ids, bodySlug };
   };
-  const { titles, articles, ids } = inspect(html);
-  if (articles.length === 0) return { html, note: false };
+  const { titles, articles, ids, bodySlug } = inspect(html);
+  if (articles.length === 0 || (rootHomepage && articles.length === 1 && titles.length === 0))
+    return { html, note: false };
   if (titles.length !== 1 || articles.length !== 1) throw new Error("unexpected Quartz title or article structure");
   const [title] = titles;
   const [article] = articles;
@@ -237,6 +240,21 @@ export async function polishRenderedPage(html) {
   if (first?.tagName === "div" && hasClass(first, "el-h1")) first = elements(first)[0];
   const text = (node) => node.nodeName === "#text" ? node.value :
     (attr(node, "aria-hidden") === "true" ? "" : (node.childNodes ?? []).map(text).join(""));
+  if (rootHomepage) {
+    // The homepage's authored README heading is the visible title. Quartz
+    // falls back to the root slug for its extra ArticleTitle without frontmatter.
+    if (!bodySlug || first?.tagName !== "h1" || !text(first).trim() ||
+        text(title).trim() !== bodySlug || attr(title, "id")) return { html, note: false };
+    const location = title.sourceCodeLocation;
+    if (!location?.endTag || !first.sourceCodeLocation?.startTag || location.endOffset > first.sourceCodeLocation.startOffset)
+      throw new Error("unsupported Quartz homepage title markup");
+    const rewritten = html.slice(0, location.startOffset) + html.slice(location.endOffset);
+    const checked = inspect(rewritten);
+    if (checked.titles.length !== 0 || checked.articles.length !== 1 || checked.ids.size !== ids.size ||
+        [...ids].some(([id, count]) => checked.ids.get(id) !== count))
+      throw new Error("Quartz homepage title removal changed anchors");
+    return { html: rewritten, note: false };
+  }
   if (first?.tagName !== "h1" || text(first).trim() !== text(title).trim()) return { html, note: true };
   if (!first.sourceCodeLocation?.endTag || !title.sourceCodeLocation?.startTag || attr(title, "id"))
     throw new Error("unsupported Quartz title markup");
@@ -277,11 +295,10 @@ export async function polishRenderedTitles(out) {
   const changes = [];
   let notes = 0;
   for (const file of fs.readdirSync(out, { recursive: true }).filter((f) => f.endsWith(".html")).sort()) {
-    if (file === "index.html") continue;
     const target = path.join(out, file);
     const html = fs.readFileSync(target, "utf8");
     try {
-      const result = await polishRenderedPage(html);
+      const result = await polishRenderedPage(html, { rootHomepage: file === "index.html" });
       if (result.note) notes++;
       if (html !== result.html) changes.push([target, result.html]);
     } catch (error) { throw new Error(file + ": " + error.message); }
@@ -294,7 +311,7 @@ export async function polishRenderedTitles(out) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.length === 3 && process.argv[2] === "--polish-titles") {
     const count = await polishRenderedTitles(path.join(root, ".quartz-src", "public"));
-    console.log("Quartz title and fragment check: PASS (" + count + " deduplicated notes)");
+    console.log("Quartz title and fragment check: PASS (" + count + " polished pages)");
   } else if (process.argv.length === 2) {
     const count = project(root, path.join(root, ".quartz-src", "content"));
     console.log("Knowledge validation and projection: PASS (" + count + " Markdown files)");

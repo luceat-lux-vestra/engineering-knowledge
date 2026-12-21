@@ -131,3 +131,18 @@ test("rendered output processing skips folder layouts, alias redirects, home and
     assert.equal(fs.readFileSync(path.join(out, file), "utf8"),
       file === "guides/custom.html" ? article("", "Alpha", "alpha") : content);
 });
+
+test("root homepage preserves authored H1, anchor, and metadata instead of the generated slug", async () => {
+  const title = '<h1 data-quartz-component="ArticleTitle">index</h1>';
+  const before = '<html><head><title>index · EK</title><link rel="canonical" href="https://ek.ox0.uk/"></head>' +
+    '<body data-slug="index">' + title + '<article data-quartz-component="ContentPage">' +
+    '<h1 id="engineering-knowledge">engineering-knowledge</h1><p>Public README.</p></article></body></html>';
+  const polished = before.replace(title, "");
+  assert.equal((await polishRenderedPage(before, { rootHomepage: true })).html, polished);
+  assert.equal((await polishRenderedPage(polished, { rootHomepage: true })).html, polished);
+  assert.equal((await polishRenderedPage(before)).html, before);
+  const custom = before.replace(">index</h1>", ">Curated title</h1>");
+  assert.equal((await polishRenderedPage(custom, { rootHomepage: true })).html, custom);
+  const anchored = before.replace('data-quartz-component="ArticleTitle"', 'data-quartz-component="ArticleTitle" id="other"');
+  assert.equal((await polishRenderedPage(anchored, { rootHomepage: true })).html, anchored);
+});
