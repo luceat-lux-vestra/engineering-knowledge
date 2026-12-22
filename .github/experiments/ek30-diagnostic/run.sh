@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Diagnostic-only followup. Never run production or compare output builds here.
 set -euo pipefail
-parent=c997a9bea04de2ece06f856b6548a55f9491f4f1
+parent=0641a696c4c70c9730fc234220c543f881bfe7bc
+reviewed=c997a9bea04de2ece06f856b6548a55f9491f4f1
 base=c0f553f893cfd76f3c0bbe8ba0da91588844e216
 quartz=ec55051880c91264d6fa1627448aee2d827b83e8
 lock_sha=ce4a5f747b53589b6f18497f426d2bd1cebfcf63196b84b65267e5d4b79c61be
@@ -14,12 +15,25 @@ guard() {
   test "${GITHUB_EVENT_NAME:-}" = push
   test "${GITHUB_REF:-}" = "$branch"
   test "${GITHUB_RUN_ATTEMPT:-}" = 1
-  jq -e '.created == true and .deleted == false and .before == "0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
+  # The attempted signed branch creation never triggered CI: this exact
+  # existing-branch update is the sole eligible push.
+  jq -e --arg before "$parent" --arg after "$GITHUB_SHA" \
+    '.created == false and .deleted == false and .before == $before and .after == $after' "$GITHUB_EVENT_PATH" >/dev/null
   test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
   test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $parent"
-  test "$(git rev-list --parents -n 1 "$parent")" = "$parent $base"
+  test "$(git rev-list --parents -n 1 "$parent")" = "$parent $reviewed"
+  test "$(git rev-parse "$parent^{tree}")" = b9de640166ba8cec73246c436e0ddc54013bfbdb
+  test "$(git rev-list --parents -n 1 "$reviewed")" = "$reviewed $base"
+  test "$(git rev-parse "$reviewed^{tree}")" = d1cfa282103c4e2c1dee591a356e4215cb96caa2
   test "$(git rev-parse "$base:.quartz-src")" = "$quartz"
   git diff --check "$parent" HEAD
+  trigger_update="$(printf 'M\t%s\n' \
+    .github/experiments/ek30-diagnostic/run.sh \
+    .github/workflows/ek30-graph-diagnostic.yml)"
+  test "$(git diff --name-status --no-renames "$parent" HEAD)" = "$trigger_update"
+  # All diagnostic implementation files remain the reviewed eight additions
+  # relative to the immutable first experiment; this update can only modify
+  # its own runner guard and workflow trigger.
   expected="$(printf 'A\t%s\n' \
     .github/experiments/ek30-diagnostic/cache-receipt-test.py \
     .github/experiments/ek30-diagnostic/cache-receipt.py \
@@ -29,7 +43,7 @@ guard() {
     .github/experiments/ek30-diagnostic/probe.test.mjs \
     .github/experiments/ek30-diagnostic/run.sh \
     .github/workflows/ek30-graph-diagnostic.yml)"
-  test "$(git diff --name-status --no-renames "$parent" HEAD)" = "$expected"
+  test "$(git diff --name-status --no-renames "$reviewed" HEAD)" = "$expected"
   test -z "$(git status --porcelain --untracked-files=all)"
   echo 'SOURCE_AND_ONE_SHOT_DIAGNOSTIC_GUARD=PASS'
 }

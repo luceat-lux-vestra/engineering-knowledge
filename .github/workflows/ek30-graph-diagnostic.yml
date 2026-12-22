@@ -18,7 +18,9 @@ jobs:
       github.repository == 'luceat-lux-vestra/engineering-knowledge' &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/exp/30-npm-bun-all-anomaly-diagnostic' &&
-      github.event.created == true && github.run_attempt == '1'
+      github.event.created == false && github.event.deleted == false &&
+      github.event.before == '0641a696c4c70c9730fc234220c543f881bfe7bc' &&
+      github.event.after == github.sha && github.run_attempt == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -30,7 +32,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           submodules: false
-      - name: Verify prior experiment parent, exact additions and one-shot event
+      - name: Verify reviewed parent, exact trigger-only update and one-shot event
         run: bash .github/experiments/ek30-diagnostic/run.sh guard
       - name: Set up exact baseline Node and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
