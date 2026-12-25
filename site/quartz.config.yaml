@@ -6,7 +6,7 @@ configuration:
   enablePopovers: true
   prefetch: viewport
   analytics: null
-  locale: ko-KR
+  locale: en-US
   baseUrl: ek.ox0.uk
   ignorePatterns:
     - private
@@ -16,9 +16,9 @@ configuration:
     fontOrigin: googleFonts
     cdnCaching: true
     typography:
-      header: Noto Sans KR
-      body: Noto Sans KR
-      code: IBM Plex Mono
+      header: Inter
+      body: Inter
+      code: JetBrains Mono
     colors:
       lightMode:
         light: "#faf8f8"
