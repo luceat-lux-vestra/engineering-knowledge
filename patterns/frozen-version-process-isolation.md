@@ -41,6 +41,51 @@ Backward compatibility 요구는 보통 "구버전도 지원해달라"는 한 �
 - sunset condition
 - unfreeze policy
 
+## 가능한 상황의 형태
+
+같은 "구버전 지원" 요구라도 상황의 형태가 다르면 해법이 달라진다. 아래 차원들의 조합이 상황을 만든다.
+
+### Version 구조의 형태
+
+- 단일 구버전: 현재 version과 바로 이전 version만 공존. 가장 단순하다.
+- 다단계 점진 version: 여러 세대의 spec이 동시에 살아 있다. 오래된 것일수록 traffic이 적고, 제거 순서가 설계의 일부가 된다.
+- Tenant별 version: Client/tenant마다 spec version이 다르다. Version 식별이 tenant 식별과 결합된다.
+- 지역/조직별 version: 지역이나 조직 단위로 spec이 갈린다. Mapping이 조직 구조를 따라간다.
+- 환경별 version: Client 쪽 환경 수와 우리 쪽 환경 수가 다르다. 환경 대응표가 필요하다.
+- 무기한 공존: 구버전이 사라질 계획이 없다. 임시 호환이 아니라 영구 API 문제다.
+
+### Spec 차이의 형태
+
+- Additive: Field 추가, optional 확장. 보통 같은 endpoint에서 흡수 가능하다.
+- Format: 이름, 타입, 인코딩, 날짜/금액 표현의 차이. 변환 layer로 해결되는 경우가 많다.
+- Error semantics: Error code 체계, 실패 표현 방식의 차이. 변환 가능하지만 client가 error에 의존하면 contract test가 중요해진다.
+- Auth: 인증 방식이나 권한 규칙의 차이. 변환으로 해결되지 않는 경우가 많고 보안 검토가 필요하다.
+- Behavior: 업무 규칙, 상태 전이, 계산 방식의 차이. 격리가 값을 하는 영역이다.
+- Protocol: 동기/비동기, streaming, callback 방식의 차이. Routing 단위 자체가 달라진다.
+
+### 운영 형태
+
+- Artifact 있음/없음, 재현 가능/불가
+- Deployment 제어권 전부/일부/없음
+- DB 공유/분리, schema 변경 소유자와 lead time
+- 구버전 traffic 규모와 추세(감소/유지/증가)
+- 테스트 환경에서 구버전을 재현 가능/불가
+
+## Client와 함께 확정하는 과정
+
+Version 식별과 수명은 우리 혼자 정할 수 없다. Client(와 그 dev team, consultant 등 결정권자)와 함께 아래를 확정하는 과정 자체가 설계의 일부다.
+
+1. **Version inventory**: 살아 있는 spec version 목록과 각 version을 쓰는 client/group 목록. Spec 문서나 실제 요청/응답 예시가 각 version마다 있는가.
+2. **식별자 합의**: 요청이 version을 어떻게 알리는가. 이미 존재하는 식별자(header, client ID 등)를 쓸 수 있는가, 새 식별자를 합의해야 하는가. 식별자를 검증할 수 있는가, 신뢰해야 하는가.
+3. **Mapping의 source of truth**: 식별자에서 spec version으로의 mapping을 누가 공급하고 누가 유지하는가. 기존 mapping에 spec 정보가 없다면 어디에, 누가 추가하는가.
+4. **Unknown 정책**: Mapping에 없는 식별자의 처리(거부와 error 계약, 또는 기본 version)와, 그 경우 client가 취할 조치.
+5. **비동기·stateful 경로**: Batch, callback, webhook, session, streaming에서 version 정보가 어떻게 유지되는가.
+6. **테스트 대응**: Client 쪽 환경/group과 우리 쪽 테스트 환경의 대응. 구버전 요청을 production 전에 검증할 경로가 있는가.
+7. **수명과 migration**: 각 version이 언제 사라지는가, 수렴 계획이 있는가, 제거 조건과 결정권자는 누구인가. 계획이 없다면 영구 지원으로 명시한다.
+8. **합의 기록**: 위 결과를 version matrix(식별자 × spec version × 환경 × 수명)로 기록하고 양쪽이 확인한다. 이 matrix가 없으면 routing 구현의 입력이 없는 것이다.
+
+이 과정에서 답이 나오지 않는 항목은 가정이 아니라 미결정으로 기록한다. 미결정 항목이 해법 선택을 막는지, 아니면 해법을 정한 뒤에도 확정할 수 있는지를 구분한다.
+
 ## 해법을 정하기 전에 확정할 것
 
 아래 항목은 해법 선택의 입력이다. 각 항목의 답이 상황마다 다르므로, 답을 확정하지 않은 채 architecture부터 고르면 전제가 바뀔 때 설계 전체가 무너진다.
