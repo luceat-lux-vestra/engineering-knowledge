@@ -39,7 +39,7 @@ ox0
 1. **Store by concept, not by technology name.**
    - Good examples: `progressive-collapse.md`, `idempotent-synchronization.md`
    - Examples to avoid: `infoq-2026-08-article.md`
-2. Do not copy article summaries. Always leave a `Summary`, an example in your own words (under `Cases`), and `Confusing Points`.
+2. Do not copy article summaries. Always leave a one-line `Summary`, an example in your own words (under `Cases`), and `Confusing Points`.
 3. Even when a new source is found, if it covers the same concept, accumulate it in the existing document's `Sources`.
 4. If there is no action yet, do not promote it to R2A.
 5. Without actual experiment or application results, do not promote it to an ox0 writing topic.
@@ -80,6 +80,8 @@ date: "YYYY-MM-DDTHH:MM:SS+09:00"
 - Added: YYYY-MM-DD
 
 ## Summary
+
+One line only.
 
 ## Why It Matters
 
