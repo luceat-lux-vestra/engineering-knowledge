@@ -47,6 +47,13 @@ configuration:
     enableRSS: true
 
 plugins:
+  - source: "@quartz-community/created-modified-date"
+    enabled: true
+    options:
+      defaultDateType: published
+      priority:
+        - frontmatter
+    order: 10
   - source: "@quartz-community/syntax-highlighting"
     enabled: true
     options:

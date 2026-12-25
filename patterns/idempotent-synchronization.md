@@ -1,3 +1,8 @@
+---
+title: "Idempotent Synchronization"
+date: "2026-11-17T00:20:15+09:00"
+---
+
 # Idempotent Synchronization
 
 - Status: learning
