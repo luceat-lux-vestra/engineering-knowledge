@@ -106,4 +106,4 @@ A. Taking on directly the operational responsibilities that a managed service ha
 ## Sources
 
 - InfoQ, *Home Made CobbleDB Replaces DynamoDB at Perplexity to Cut Query Latency 5x and Reduce Cloud Storage*  
-  https://www.infoq.com/news/2026/09/cobbledb-perplexity/
+  <https://www.infoq.com/news/2026/09/cobbledb-perplexity/>
