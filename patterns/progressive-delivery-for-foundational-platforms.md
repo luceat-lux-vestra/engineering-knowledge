@@ -9,19 +9,19 @@ date: "2026-11-18T03:57:57+09:00"
 - Added: 2026-11-18
 - Source month: 2026-09
 
-## 한 줄 요약
+## Summary
 
-회사 전체가 의존하는 foundational platform은 일반 product service보다 **더 작은 blast radius로 천천히 배포하고, 실제 사용자 흐름을 흉내 낸 synthetic workflow로 깊게 관찰**해야 한다.
+A foundational platform that the whole company depends on should be **deployed slowly with a smaller blast radius than a typical product service, and observed deeply through synthetic workflows that mimic real user flows**.
 
-## 왜 중요한가
+## Why It Matters
 
-일반 application team은 CI 통과 후 빠른 production deployment가 합리적일 수 있다.
+For a typical application team, fast production deployment after passing CI may be reasonable.
 
-하지만 compute, database, networking, observability ingestion처럼 장애가 나면 다수 서비스가 동시에 영향을 받는 foundational platform은 변경 실패의 blast radius가 훨씬 크다.
+But for foundational platforms such as compute, databases, networking, and observability ingestion—where a failure affects many services at the same time—the blast radius of a failed change is much larger.
 
-따라서 동일한 CD 속도를 목표로 삼기보다 **안전한 iteration 방법** 자체를 설계해야 한다.
+Rather than aiming for the same CD speed, you should therefore design **the method of safe iteration itself**.
 
-## 핵심 개념
+## Core Concepts
 
 - foundational platform
 - blast radius
@@ -32,9 +32,9 @@ date: "2026-11-18T03:57:57+09:00"
 - deep observation
 - time as a failure detector
 
-## 내가 이해한 예
+## Example
 
-일반 서비스:
+A typical service:
 
 ~~~text
 CI
@@ -44,38 +44,36 @@ deploy
 application metrics
 ~~~
 
-foundational platform:
+A foundational platform:
 
 ~~~text
 CI
  ↓
-실제 고객을 흉내 낸 synthetic workflow
+synthetic workflow mimicking a real customer
  ↓
-아주 작은 production slice
+a very small production slice
  ↓
-충분한 관찰 시간
+sufficient observation time
  ↓
-다음 slice
+next slice
  ↓
-점진 확대
+gradual expansion
 ~~~
 
-여기서 synthetic monitoring은 단순 GET /health가 아니다.
+Here, synthetic monitoring is not simply GET /health.
 
-예를 들어 data platform이라면:
+For a data platform, for example, a test that performs the entire vertical workflow customers use is more useful:
 
 ~~~text
-cluster 생성
-→ 실제 job 실행
-→ 결과 확인
-→ cluster 종료
+create cluster
+→ run a real job
+→ verify the result
+→ terminate cluster
 ~~~
 
-처럼 고객이 사용하는 vertical workflow 전체를 수행하는 테스트가 더 유용하다.
+## Why Time Is Also a Validation Tool
 
-## 왜 시간도 검증 도구인가
-
-foundational platform은 짧은 test suite에서 잡히지 않는 문제를 가질 수 있다.
+Foundational platforms can have problems that a short test suite does not catch.
 
 - resource leak
 - delayed failure
@@ -83,24 +81,24 @@ foundational platform은 짧은 test suite에서 잡히지 않는 문제를 가�
 - scale-dependent behavior
 - long-tail traffic interaction
 
-따라서 빠른 rollout보다 **작게 배포한 뒤 충분히 관찰하는 시간** 자체가 검증 과정이 된다.
+Rather than a fast rollout, **the time spent observing sufficiently after deploying small** therefore becomes part of the validation process itself.
 
-## 헷갈리는 점
+## Confusing Points
 
-- rollout slice를 어느 단위로 나누는 것이 좋은가?
-- synthetic workflow가 production side effect를 만들지 않게 어떻게 격리하는가?
-- 느린 rollout과 변경 lead time 사이의 균형을 어떻게 측정하는가?
+- What is a good unit for dividing rollout slices?
+- How do you isolate a synthetic workflow so it does not create production side effects?
+- How do you measure the balance between a slow rollout and change lead time?
 
-## 다시 떠올리기
+## Recall
 
-Q. Foundational platform의 핵심 차이는?  
-A. 실패하면 특정 기능이 아니라 많은 서비스나 비즈니스 자체가 동시에 영향을 받을 수 있다는 점이다.
+Q. What is the key difference of a foundational platform?  
+A. When it fails, not just a specific feature but many services, or the business itself, can be affected at the same time.
 
-Q. Synthetic monitoring은 health check와 무엇이 다른가?  
-A. 실제 고객처럼 end-to-end workflow를 수행해 platform의 실제 사용 경로를 검증한다.
+Q. How does synthetic monitoring differ from a health check?  
+A. It performs an end-to-end workflow like a real customer, validating the platform's actual usage path.
 
-Q. 왜 rollout을 천천히 해야 하는가?  
-A. 작은 blast radius를 유지하면서 시간에 따라 드러나는 문제를 관찰하기 위해서다.
+Q. Why should rollout be slow?  
+A. To maintain a small blast radius while observing problems that emerge over time.
 
 ## Related
 

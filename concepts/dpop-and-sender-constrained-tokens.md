@@ -9,33 +9,33 @@ date: "2026-11-18T06:42:04+09:00"
 - Added: 2026-11-18
 - Source month: 2026-10
 
-## 한 줄 요약
+## Summary
 
-DPoP는 OAuth token을 client가 보유한 asymmetric key와 묶어, **token만 탈취한 공격자가 그대로 replay하지 못하게 하는 sender-constraining 방식**이다.
+DPoP binds an OAuth token to an asymmetric key held by the client, a **sender-constraining approach that prevents an attacker who has stolen only the token from replaying it as-is**.
 
-## 왜 중요한가
+## Why It Matters
 
-일반 Bearer token의 보안 모델은 단순하다.
+The security model of an ordinary Bearer token is simple.
 
 ~~~text
-token을 가진 사람
-= 사용할 수 있는 사람
+whoever holds the token
+= whoever can use it
 ~~~
 
-따라서 access/refresh token이 탈취되면 만료 전까지 공격자가 replay할 수 있다.
+So if an access/refresh token is stolen, an attacker can replay it until it expires.
 
-DPoP는 token 사용 시 client가 private key로 서명한 proof JWT를 함께 요구한다.
+DPoP requires, when the token is used, a proof JWT signed by the client with its private key.
 
 ~~~text
 token
 +
 matching private key proof
-→ 요청 허용
+→ request allowed
 ~~~
 
-token만 훔쳐서는 충분하지 않다.
+Stealing the token alone is not enough.
 
-## 핵심 개념
+## Core Concepts
 
 - OAuth 2.0
 - bearer token
@@ -49,16 +49,16 @@ token만 훔쳐서는 충분하지 않다.
 - nonce
 - token exchange
 
-## 내가 이해한 예
+## Example
 
 Bearer token:
 
 ~~~text
 client ── bearer token ──> API
 
-attacker가 token 탈취
+attacker steals the token
         ↓
-같은 token replay 가능
+can replay the same token
 ~~~
 
 DPoP:
@@ -72,27 +72,27 @@ request
  ├─ token
  └─ signed DPoP proof
         ↓
-API가 token과 proof key binding 확인
+API checks the binding between the token and the proof key
 ~~~
 
-공격자가 token만 얻어도 matching private key가 없으면 정상 proof를 만들 수 없다.
+Even if an attacker obtains only the token, without the matching private key they cannot produce a valid proof.
 
-## Proof가 request 자체에도 묶인다
+## The Proof Is Also Bound to the Request Itself
 
-DPoP proof에는 대표적으로 다음 정보가 들어간다.
+A DPoP proof typically contains the following information.
 
 - htm: HTTP method
 - htu: target URI
 - iat: issued-at
 - jti: unique proof identifier
 
-즉 proof 하나를 다른 endpoint나 다른 method로 그대로 재사용하기 어렵게 설계한다.
+In other words, it is designed so that a single proof is hard to reuse as-is for a different endpoint or a different method.
 
-## Spring Security에서 주의할 점
+## Points to Watch in Spring Security
 
-Spring Security 7 계열에서는 DPoP와 RFC 8693 Token Exchange를 조합할 수 있다.
+In the Spring Security 7 line, DPoP can be combined with RFC 8693 Token Exchange.
 
-특히 service-to-service 호출에서는 사용자 token을 그대로 downstream에 넘기기보다:
+Especially for service-to-service calls, rather than passing the user token downstream as-is:
 
 ~~~text
 user subject token
@@ -104,36 +104,36 @@ narrowed downstream token
 DPoP-bound to caller key
 ~~~
 
-처럼 audience/scope를 줄인 token으로 바꾸는 방식이 가능하다.
+it is possible to exchange it for a token with narrowed audience/scope, as above.
 
-또 clustered deployment에서는 DPoP proof의 jti replay cache가 single-node memory에만 있으면 node 간 replay 방지가 깨질 수 있으므로 distributed replay state가 필요한지 검토해야 한다.
+Also, in a clustered deployment, if the jti replay cache for DPoP proofs exists only in single-node memory, replay prevention across nodes can break, so whether distributed replay state is needed should be reviewed.
 
-## 한계
+## Limitations
 
-DPoP가 모든 credential theft를 해결하지는 않는다.
+DPoP does not solve all credential theft.
 
-- private key까지 탈취되면 보호가 약해진다.
-- web session cookie 문제와는 별도다.
-- nonce/jti/replay cache 운영이 필요하다.
-- 매 요청 cryptographic verification 비용이 생긴다.
+- If the private key is stolen too, the protection weakens.
+- It is separate from web session cookie problems.
+- nonce/jti/replay cache operation is required.
+- Cryptographic verification cost is incurred on every request.
 
-## 헷갈리는 점
+## Confusing Points
 
-- access token과 refresh token 중 어느 수준까지 DPoP를 적용할 것인가?
-- multi-node resource server에서 replay cache를 어디에 둘 것인가?
-- mTLS sender-constrained token과 DPoP의 선택 기준은?
-- service-to-service delegation에서 token exchange policy를 어디까지 좁혀야 하는가?
+- To what extent should DPoP be applied to access tokens versus refresh tokens?
+- Where should the replay cache live in a multi-node resource server?
+- What are the criteria for choosing between mTLS sender-constrained tokens and DPoP?
+- How far should token exchange policy be narrowed in service-to-service delegation?
 
-## 다시 떠올리기
+## Recall
 
-Q. Bearer token의 핵심 약점은?  
-A. token 자체를 가진 주체가 곧 사용 권한을 가진다는 점이다.
+Q. What is the core weakness of a Bearer token?  
+A. The party holding the token itself holds the authority to use it.
 
-Q. DPoP가 추가하는 것은?  
-A. token 외에 matching private key로 만든 request-bound proof다.
+Q. What does DPoP add?  
+A. In addition to the token, a request-bound proof made with the matching private key.
 
-Q. token만 탈취한 공격자가 왜 바로 못 쓰는가?  
-A. API가 token과 proof의 key binding을 확인하기 때문이다.
+Q. Why can't an attacker who stole only the token use it right away?  
+A. Because the API checks the key binding between the token and the proof.
 
 ## Related
 

@@ -9,17 +9,17 @@ date: "2026-11-17T00:20:15+09:00"
 - Added: 2026-11-17
 - Source month: 2026-08~11
 
-## 한 줄 요약
+## Summary
 
-두 시스템을 안정적으로 동기화하려면 기술 선택보다 먼저 **누가 authoritative owner인지**, 그리고 같은 write가 여러 번 와도 안전한지부터 결정해야 한다.
+To synchronize two systems reliably, before choosing a technology you must first decide **who the authoritative owner is**, and whether the same write is safe when it arrives multiple times.
 
-## 왜 중요한가
+## Why It Matters
 
-"A에서 읽어 B에 쓰면 된다"는 동기화는 실제 운영에서 retry, 중복, 양방향 수정, 부분 실패, 지연, 누락 때문에 쉽게 깨진다.
+Synchronization in the form of "read from A and write to B" breaks easily in real operations because of retries, duplicates, bidirectional edits, partial failures, delays, and omissions.
 
-특히 양쪽 시스템이 같은 entity를 자유롭게 수정하게 두고 `last-write-wins`로 해결하면 충돌 처리가 핵심 시스템이 되어버린다.
+In particular, if both systems are allowed to freely modify the same entity and conflicts are resolved with `last-write-wins`, conflict handling becomes the core system.
 
-## 핵심 개념
+## Core Concepts
 
 - authoritative owner / source of truth
 - idempotent write
@@ -30,20 +30,20 @@ date: "2026-11-17T00:20:15+09:00"
 - dead-letter queue
 - observability / audit
 
-## 내가 이해한 예
+## Example
 
-고객 주소를 CRM과 Billing 양쪽에서 수정할 수 있다고 하자.
+Suppose a customer address can be edited in both CRM and Billing.
 
-나쁜 구조:
+A bad structure:
 
 ```text
 CRM ──write──> Billing
 CRM <──write── Billing
 ```
 
-둘 다 owner라면 동시에 수정됐을 때 "어느 값이 맞는가"를 synchronization layer가 판단해야 한다.
+If both are owners, when they are modified at the same time the synchronization layer has to decide "which value is correct."
 
-더 단순한 구조:
+A simpler structure:
 
 ```text
 CRM = customer profile owner
@@ -53,9 +53,9 @@ CRM = customer profile owner
 Billing = replica / consumer
 ```
 
-같은 customer update가 3번 전달돼도 `customer_id + version` 같은 stable identity로 결과가 한 번 적용된 것과 같아야 한다.
+Even if the same customer update is delivered three times, a stable identity such as `customer_id + version` should make the result the same as if it had been applied once.
 
-변경 탐지는 가능하면 싼 수단부터 사용한다.
+For change detection, use the cheapest means available first where possible.
 
 ```text
 change log / updated_at
@@ -65,9 +65,9 @@ hash comparison
 full compare
 ```
 
-## Check-then-act는 concurrency correctness가 아니다
+## Check-Then-Act Is Not Concurrency Correctness
 
-Application에서 먼저 존재 여부를 확인해도 concurrent consumer 사이에서는 race가 남는다.
+Even if the application checks for existence first, a race remains between concurrent consumers.
 
 ~~~text
 worker A: exists(event_id)? false
@@ -77,40 +77,38 @@ worker A: insert
 worker B: insert
 ~~~
 
-따라서:
+It is therefore safer to divide the roles as follows:
 
 ~~~text
 application pre-check
-= 불필요한 insert를 줄이는 optimization
+= an optimization that reduces unnecessary inserts
 
 UNIQUE(event_id)
 = correctness invariant
 ~~~
 
-로 역할을 나누는 편이 안전하다.
+A duplicate insert colliding with a UNIQUE constraint can be handled as an expected duplicate path.
 
-중복 insert가 UNIQUE constraint에서 충돌하는 것은 예상 가능한 duplicate path로 처리할 수 있다.
+The key is to **place final authority for preventing duplicates in a concurrency-safe storage primitive**.
 
-핵심은 **중복을 막는 최종 권한을 concurrency-safe storage primitive에 두는 것**이다.
+Redis SETNX or an application lock can also be used depending on the situation, but if the final business row is authoritatively stored in a relational DB, you should verify that the DB's UNIQUE/PK constraints and transaction boundary actually guarantee the invariant.
 
-Redis SETNX나 application lock도 상황에 따라 쓸 수 있지만, 최종 business row가 관계형 DB에 authoritative하게 저장된다면 그 DB의 UNIQUE/PK constraint와 transaction boundary가 실제 invariant를 보장하는지 확인해야 한다.
+## Confusing Points
 
-## 헷갈리는 점
+- When ownership is split by entity, how should cross-entity transactions be handled?
+- When bidirectional synchronization is truly necessary, how far can a conflict resolution policy be generalized?
+- Where is the boundary between business idempotency and transport-level deduplication?
 
-- entity마다 ownership을 나누는 경우 cross-entity transaction은 어떻게 다뤄야 하는가?
-- 양방향 동기화가 정말 필요한 경우 conflict resolution policy를 어디까지 일반화할 수 있는가?
-- business idempotency와 transport-level deduplication의 경계는?
+## Recall
 
-## 다시 떠올리기
+Q. What is the first question in synchronization?  
+A. "Who is the authoritative owner of this data?"
 
-Q. synchronization에서 첫 질문은 무엇인가?  
-A. "이 데이터의 authoritative owner는 누구인가?"
+Q. What is the basic property needed to make retries safe?  
+A. Idempotency of the write operation.
 
-Q. retry를 안전하게 만들기 위한 기본 속성은?  
-A. write operation의 idempotency.
-
-Q. 동기화가 조용히 망가지는 것을 어떻게 찾는가?  
-A. drift metric, heartbeat, DLQ, audit/observability 같은 별도 탐지 경로가 필요하다.
+Q. How do you find synchronization that is silently breaking?  
+A. A separate detection path is needed, such as drift metrics, heartbeats, a DLQ, and audit/observability.
 
 ## Related
 

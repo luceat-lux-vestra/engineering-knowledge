@@ -55,7 +55,7 @@ Initial viewer only:
 
 - folder explorer
 - full-text search
-- Korean locale
+- English locale
 - dark mode
 - reader mode
 - breadcrumbs

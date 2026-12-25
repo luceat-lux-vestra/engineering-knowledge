@@ -9,15 +9,15 @@ date: "2026-11-18T06:42:18+09:00"
 - Added: 2026-11-18
 - Source month: 2026-10
 
-## 한 줄 요약
+## Summary
 
-Latency 최적화는 component 하나를 빠르게 만드는 문제보다 **사용자가 실제로 기다리는 end-to-end path에서 일을 줄이고, 더 일찍 시작하고, dependency를 제거하는 문제**에 가깝다.
+Latency optimization is less about making a single component faster than about **reducing work on the end-to-end path users actually wait for, starting that work earlier, and removing dependencies**.
 
-## 왜 중요한가
+## Why It Matters
 
-backend API p50/p99가 좋아져도 사용자가 첫 화면을 보는 시간은 그대로일 수 있다.
+Even if backend API p50/p99 improves, the time until users see the first screen may stay the same.
 
-실제 request path에는 다음이 함께 존재한다.
+The actual request path includes all of the following together:
 
 - retrieval
 - hydration
@@ -28,9 +28,9 @@ backend API p50/p99가 좋아져도 사용자가 첫 화면을 보는 시간은 
 - image fetch
 - frontend render
 
-따라서 component-local metric만 최적화하면 전체 체감 latency에 거의 영향이 없을 수 있다.
+Optimizing only component-local metrics may therefore have almost no effect on the latency users actually feel overall.
 
-## 핵심 개념
+## Core Concepts
 
 - end-to-end latency
 - critical path
@@ -42,91 +42,89 @@ backend API p50/p99가 좋아져도 사용자가 첫 화면을 보는 시간은 
 - do less work
 - measure / identify / fix / validate
 
-## 내가 이해한 예
+## Example
 
-기존:
+Before:
 
 ~~~text
-candidate 50,000개 retrieval
+retrieve 50,000 candidates
         ↓
-전부 hydration
+hydrate all of them
         ↓
 ranking
         ↓
-상위 50개만 사용
+use only the top 50
 ~~~
 
-실제로는 대부분 버릴 data까지 비싼 hydration을 한 것이다.
+In effect, expensive hydration was being performed even on data that would mostly be discarded.
 
-개선:
+Improved:
 
 ~~~text
 cheap retrieval/filter
         ↓
-필요한 candidate만 hydration
+hydrate only the necessary candidates
         ↓
 ranking
         ↓
-presentation data는 별도
+presentation data handled separately
 ~~~
 
-즉 같은 일을 더 빠르게 하는 것보다 **하지 않아도 되는 일을 제거하는 것**이 더 큰 최적화가 될 수 있다.
+In other words, **removing work that does not need to be done** can be a bigger optimization than doing the same work faster.
 
-## 사용자 기준 KPI를 잡는다
+## Set a User-Centered KPI
 
-Uber Eats 사례에서는 backend API latency보다 첫 화면 결과가 이미지와 함께 준비되는 Above-the-Fold completion을 주요 지표로 삼았다.
+In the Uber Eats case, rather than backend API latency, the primary metric was Above-the-Fold completion: first-screen results being ready together with their images.
 
-이 관점은:
+This perspective prioritizes:
 
 ~~~text
-"서버는 100ms 빨라졌다"
+"Did the time users waited actually decrease?"
 ~~~
 
-보다:
+over:
 
 ~~~text
-"사용자가 기다린 시간은 실제로 줄었는가?"
+"The server got 100ms faster"
 ~~~
 
-를 우선한다.
+## First Check the Path That Actually Executes
 
-## 실제로 실행되는 경로부터 확인한다
+In SK DEVOCEAN's legacy web tuning case, the main-screen thumbnail N+1 that AI had suggested as a high priority was not executed in that request, because the posts at the time already had thumbnails. In a separate author list, 46 DB calls were observed for 10 posts, and the figure of 6 after the improvement is a pre-measurement estimate from the original article's appendix. Call count is an indicator of DB workload, not evidence that users waited that much less.
 
-SK DEVOCEAN의 레거시 웹 튜닝 사례에서, AI가 우선순위 높게 제안한 메인 화면의 썸네일 N+1은 당시 게시글에 이미 썸네일이 있어 해당 요청에서 실행되지 않았다. 별개의 작성자 목록에서는 게시글 10건에 DB 호출 46회가 관찰됐고, 개선 후 6회는 원문 부록의 실측 전 추정치다. 호출 수는 DB 작업량의 지표이지, 사용자가 그만큼 덜 기다렸다는 증거는 아니다.
+First, use tracing to verify whether that branch actually executes for representative requests and data. Before and after a fix, compare the same user metric (for example, p95 first-screen completion time) under similar request, data, and cache conditions. Look at DB call counts and query times together when explaining why it changed.
 
-먼저 대표 요청과 데이터에서 해당 분기가 실제로 실행되는지 트레이스로 확인한다. 수정 전후에는 비슷한 요청·데이터·캐시 조건에서 같은 사용자 지표(예: 첫 화면 완료 시간의 p95)를 비교한다. DB 호출 수와 쿼리 시간은 왜 바뀌었는지 설명할 때 함께 본다.
+## Move Work to Build Time to Remove It from the Request Path
 
-## 빌드로 옮겨 요청 경로에서 일을 없앤다
+GitHub's Primer changed from calculating styles with JavaScript when handling a request or initializing a component to generating stylesheets at build time with CSS Modules. It used a feature flag to switch between the old and new approaches, and compared the screens produced by the two approaches using snapshots from its existing visual regression tests. GitHub reported that in the Primer migration completed in December 2024, page server-side rendering (SSR) time decreased by 55% and component initialization time by 25%. Neither figure means the first screen appeared that much sooner.
 
-GitHub의 Primer는 요청을 처리하거나 컴포넌트를 초기화할 때 JavaScript로 스타일을 계산하는 대신, CSS Modules로 빌드 시점에 스타일시트를 만들도록 바꿨다. 기능 플래그로 기존 방식과 새 방식을 전환하고, 기존 시각적 회귀 테스트의 스냅샷으로 두 방식의 화면을 비교했다. GitHub는 2024년 12월에 완료한 Primer 전환에서 페이지의 서버 사이드 렌더링(SSR) 시간이 55%, 컴포넌트 초기화 시간이 25% 줄었다고 보고했다. 두 수치는 첫 화면이 그만큼 빨리 보였다는 뜻은 아니다.
+Even if the amount of CSS transferred increases, the screen can appear sooner if the work removed from the request path is greater. Conversely, on a slow network, if the CSS needed for rendering arrives late, it can offset the SSR improvement. When comparing, separate cold-cache and warm-cache cases on the same page, and look at transferred CSS bytes, SSR time, and component initialization time together with a user metric (for example, LCP p75, the time until the main content is displayed).
 
-CSS 전송량이 늘더라도 요청 경로에서 없앤 일이 더 크면 화면은 빨리 뜰 수 있다. 반대로 느린 네트워크에서 렌더링에 필요한 CSS가 늦게 도착하면 SSR 개선분이 상쇄될 수 있다. 비교할 때는 같은 페이지에서 캐시가 비어 있을 때와 채워져 있을 때를 나누고, 전송된 CSS 바이트·SSR 시간·컴포넌트 초기화 시간과 함께 사용자 지표(예: 주요 콘텐츠가 표시되기까지의 시간인 LCP의 p75)를 본다.
+## Four Reusable Questions
 
-## 반복해서 쓸 수 있는 네 가지 질문
+1. Does this work need to be done at all?
+2. Can it be started earlier?
+3. Can it be parallelized?
+4. Can one dependency be removed?
 
-1. 이 일 자체를 하지 않아도 되는가?
-2. 더 일찍 시작할 수 있는가?
-3. 병렬화할 수 있는가?
-4. dependency 하나를 없앨 수 있는가?
+Only after that do low-level optimization.
 
-그 뒤에 low-level 최적화를 한다.
+## Confusing Points
 
-## 헷갈리는 점
+- How do you accurately decompose component latency and its contribution to end-to-end latency?
+- At what point does a hedged request reduce tail latency but increase downstream load?
+- How do you connect a user KPI to a backend SLO?
 
-- component latency와 end-to-end latency contribution을 어떻게 정확히 분해하는가?
-- hedged request가 tail latency를 줄이지만 downstream load를 늘리는 지점은 어디인가?
-- 사용자 KPI와 backend SLO를 어떻게 연결하는가?
+## Recall
 
-## 다시 떠올리기
+Q. Is the first question in latency optimization "How can we make it faster?"  
+A. No. "Can we reduce or eliminate this work altogether?" may come first.
 
-Q. Latency 최적화의 첫 질문은 "어떻게 더 빠르게?"인가?  
-A. 아니다. "이 일을 아예 줄이거나 없앨 수 있는가?"가 먼저일 수 있다.
+Q. Why might users not notice an improvement in a component metric?  
+A. Because that component may be a small part of the overall critical path, or another dependency may be the bottleneck.
 
-Q. component metric이 좋아져도 사용자가 못 느낄 수 있는 이유는?  
-A. 그 component가 전체 critical path의 작은 부분이거나 다른 dependency가 병목일 수 있기 때문이다.
-
-Q. Uber Eats 사례의 핵심 사고법은?  
-A. do less work, start work earlier, remove dependencies, user-visible completion을 측정하는 것이다.
+Q. What is the core way of thinking in the Uber Eats case?  
+A. Do less work, start work earlier, remove dependencies, and measure user-visible completion.
 
 ## Related
 
@@ -141,7 +139,7 @@ A. do less work, start work earlier, remove dependencies, user-visible completio
 - InfoQ, *Uber Eats Rebuilds Search Pipeline to Cut End-to-End Latency by 50%*  
   https://www.infoq.com/news/2026/10/uber-eats-search-latency/
 
-- SK DEVOCEAN, *Claude Code와 함께한 웹 성능 개선 이야기*  
+- SK DEVOCEAN, *A Web Performance Improvement Story with Claude Code*  
   https://devocean.sk.com/blog/techBoardDetail.do?id=168230
 
 - The GitHub Blog, *Improving site performance by shipping more CSS*  

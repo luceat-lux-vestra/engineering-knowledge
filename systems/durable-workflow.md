@@ -9,52 +9,52 @@ date: "2026-11-17T00:20:21+09:00"
 - Added: 2026-11-17
 - Source month: 2026-07~09
 
-## 한 줄 요약
+## Summary
 
-Durable Workflow는 여러 단계에 걸친 업무의 **진행 상태 자체를 영속화**해서, 프로세스·worker·pod가 죽어도 논리적인 실행을 이어갈 수 있게 하는 실행 모델이다.
+Durable Workflow is an execution model that **persists the progress state itself** of work spanning multiple steps, so that the logical execution can continue even if a process, worker, or pod dies.
 
-## 왜 중요한가
+## Why It Matters
 
-하나의 DB transaction으로 끝낼 수 없는 업무는 보통 다음 문제를 직접 구현하게 된다.
+Work that cannot be completed in a single DB transaction usually forces you to implement the following problems yourself:
 
-- 어디까지 성공했는가?
-- 실패한 step만 다시 실행할 수 있는가?
-- 3시간/3일 기다렸다가 이어서 실행할 수 있는가?
-- 외부 API가 이미 성공한 뒤 worker가 죽으면 어떻게 중복을 막는가?
-- deploy/restart 후 workflow instance를 어떻게 복원하는가?
+- How far did it succeed?
+- Can only the failed step be re-executed?
+- Can execution resume after waiting 3 hours or 3 days?
+- If a worker dies after an external API has already succeeded, how do you prevent duplicates?
+- How do you restore a workflow instance after a deploy or restart?
 
-Temporal, DBOS 같은 시스템은 이 문제를 framework/runtime 차원에서 다룬다.
+Systems such as Temporal and DBOS address this problem at the framework/runtime level.
 
-## 핵심 개념
+## Core Concepts
 
 - workflow / step / activity
 - durable execution
-- checkpoint 또는 event history
+- checkpoint or event history
 - replay
 - deterministic orchestration
 - idempotent external side effect
 - durable timer / signal
 - workflow state vs batch checkpoint
 
-## 내가 이해한 예
+## Example
 
-주문 처리:
+Order processing:
 
 ```text
-결제 승인
+approve payment
   ↓
-재고 확보
+reserve inventory
   ↓
-배송 요청
+request shipping
   ↓
-배송 완료 이벤트 대기
+wait for shipping-completion event
   ↓
-포인트 지급
+grant points
 ```
 
-일반 코드에서는 결제 성공 직후 서버가 죽었을 때 "재고부터 다시 할지, 결제도 다시 할지"를 직접 관리해야 한다.
+In ordinary code, if the server dies immediately after payment succeeds, you must manage yourself whether to "resume from inventory, or redo payment as well."
 
-Durable Workflow에서는 완료된 단계와 결과를 runtime이 기억한다.
+In Durable Workflow, the runtime remembers the completed steps and their results.
 
 ```text
 payment    DONE
@@ -62,37 +62,37 @@ inventory  DONE
 shipping   WAITING
 ```
 
-새 worker가 떠도 이미 완료된 단계를 무조건 다시 수행하는 대신 저장된 history/checkpoint를 이용해 이어간다.
+Even when a new worker comes up, instead of unconditionally re-performing completed steps, it continues using the stored history/checkpoint.
 
-단, 외부 PG 호출 자체가 자동으로 exactly-once가 되는 것은 아니다. 외부 side effect는 여전히 idempotency key 같은 별도 보호가 필요하다.
+Note, however, that an external payment gateway (PG) call itself does not automatically become exactly-once. External side effects still need separate protection, such as an idempotency key.
 
-## Temporal / DBOS / Batch의 감각적 차이
+## The Intuitive Difference Between Temporal / DBOS / Batch
 
 ```text
 Temporal
 - event history + deterministic replay
-- 장기 business process orchestration
+- long-running business process orchestration
 
 DBOS
-- Postgres 중심의 durable step/checkpoint
-- 별도 orchestrator를 줄인 lightweight durable execution
+- Postgres-centric durable step/checkpoint
+- lightweight durable execution with a reduced need for a separate orchestrator
 
 Spring Batch / OxideBatch
 - bounded dataset processing
-- job/step/chunk checkpoint와 restartability
+- job/step/chunk checkpoint and restartability
 ```
 
-가장 단순한 구분은 다음과 같다.
+The simplest distinction is as follows:
 
-> 처리할 **데이터가 주인공이면 Batch**, 진행 중인 **업무 상태가 주인공이면 Durable Workflow**.
+> If the **data to be processed is the protagonist, it is Batch**; if the **in-progress business state is the protagonist, it is Durable Workflow**.
 
-## Durable runtime과 빠른 eval runtime은 분리할 수 있다
+## A Durable Runtime and a Fast Eval Runtime Can Be Separated
 
-Durability를 얻으려면 production runtime은 보통 각 step의 상태·결과·retry 정보 등을 저장하고, 필요하면 task를 분산하고, crash/restart 후 실행을 복원해야 한다.
+To obtain durability, a production runtime usually has to store each step's state, result, retry information, and so on; distribute tasks if needed; and restore execution after a crash or restart.
 
-이 machinery는 production에서는 가치가 있지만 **빠르게 수십~수백 번 돌려보는 local test/evaluation loop에서는 오히려 비용**이 될 수 있다.
+This machinery is valuable in production, but **in a local test/evaluation loop where you run things dozens to hundreds of times quickly, it can instead become a cost**.
 
-특히 AI workflow처럼 결과 품질을 반복 평가해야 하는 경우:
+Especially when result quality must be evaluated repeatedly, as in AI workflows, separating the workflow definition from the execution runtime, as shown below, lets the same logical flow be used in different execution environments:
 
 ```text
 Workflow business logic
@@ -106,24 +106,22 @@ Workflow business logic
                   fast reset / fast iteration
 ```
 
-처럼 **workflow 정의와 execution runtime을 분리**하면 같은 논리 흐름을 서로 다른 실행 환경에서 사용할 수 있다.
+The key is not to remove durability, but to draw a boundary so that durability-related infrastructure concerns do not intrude excessively into the business workflow itself.
 
-핵심은 durability를 제거하는 것이 아니라, durability 관련 infrastructure concern이 business workflow 자체에 과도하게 침투하지 않도록 경계를 두는 것이다.
+This perspective also connects to batch frameworks. Restart/checkpoint semantics should be preserved, but if the workload's core processing logic is excessively coupled to metadata persistence/runtime implementation, testing and building alternative runtimes can become difficult.
 
-이 관점은 batch framework에도 연결된다. restart/checkpoint semantics는 보존하되, workload의 핵심 처리 로직과 metadata persistence/runtime 구현이 지나치게 결합되면 테스트와 대체 runtime 구성이 어려워질 수 있다.
+## Postgres Itself Can Be Used as a Durable Execution Substrate
 
-## Postgres 자체를 durable execution substrate로 쓸 수 있다
+Durable workflow does not necessarily require a separate orchestration service.
 
-Durable workflow가 반드시 별도 orchestration service를 요구하는 것은 아니다.
-
-Postgres가 이미 핵심 운영 dependency이고 workload 규모가 맞는다면 다음 primitive를 조합할 수 있다.
+If Postgres is already a core operational dependency and the workload scale fits, the following primitives can be combined:
 
 ~~~text
 workflow row
     ↓
 SELECT ... FOR UPDATE SKIP LOCKED
     ↓
-한 worker가 claim
+one worker claims it
     ↓
 (execution_id, step_id) PK checkpoint
     ↓
@@ -132,24 +130,24 @@ lease / heartbeat
 expired lease → re-enqueue
 ~~~
 
-핵심은 각 분산시스템 invariant를 application convention이 아니라 DB primitive로 최대한 내리는 것이다.
+The key is to push each distributed-systems invariant down into DB primitives as much as possible, rather than leaving it as an application convention.
 
 - SKIP LOCKED: concurrent worker claim
-- primary key / unique constraint: 같은 step checkpoint의 중복 방지
-- lease + sweeper: 죽은 worker의 execution 회수
+- primary key / unique constraint: preventing duplicate checkpoints for the same step
+- lease + sweeper: reclaiming executions from dead workers
 - persisted wake_at: durable sleep / human approval
 
-다만 checkpoint가 중복되지 않는 것과 외부 side effect가 중복되지 않는 것은 별개다. PG 호출이나 외부 HTTP write는 여전히 idempotency contract가 필요하다.
+Note, however, that checkpoints not being duplicated and external side effects not being duplicated are separate matters. Payment gateway (PG) calls and external HTTP writes still need an idempotency contract.
 
-또 polling worker가 많으면 connection pressure, queue table churn이 크면 dead tuple/autovacuum 문제가 생길 수 있다. 수천 worker에 sub-millisecond dispatch가 필요하면 별도 durable engine이 더 적합할 수 있다.
+Also, if there are many polling workers, connection pressure can arise, and if queue table churn is large, dead tuple/autovacuum problems can occur. If sub-millisecond dispatch is needed across thousands of workers, a separate durable engine may be more suitable.
 
-## Workflow engine도 control metadata와 bulk data를 분리해야 한다
+## A Workflow Engine Must Also Separate Control Metadata from Bulk Data
 
-Netflix Conductor의 확장 사례는 durable workflow 자체를 구현하는 engine도 결국 일반적인 data-path 분리 문제가 생긴다는 것을 보여준다.
+Netflix Conductor's scaling case shows that even an engine implementing durable workflow itself eventually faces the general data-path separation problem.
 
-큰 workflow를 평가할 때 전체 task input/output을 매번 메모리에 올리면 workflow 크기가 커질수록 evaluation cost와 heap pressure가 증가한다.
+When evaluating a large workflow, loading the entire task input/output into memory every time increases evaluation cost and heap pressure as workflow size grows.
 
-Conductor의 진화 방향은 대략 다음과 같다.
+Conductor's direction of evolution is roughly as follows:
 
 ~~~text
 workflow metadata / blueprint
@@ -162,35 +160,35 @@ independent storage
 
 indexing / long-term history
         ↓
-execution critical path 밖으로 분리
+separated outside the execution critical path
 ~~~
 
-Netflix 공개 사례에서는 workflow 규모가 약 2,500 task에서 30,000 task까지 커질 수 있도록 구조를 바꾸고, p99 workflow evaluation latency도 약 40% 줄였다고 보고했다.
+In Netflix's public case, they reported changing the structure so workflow scale could grow from about 2,500 tasks to 30,000 tasks, and reducing p99 workflow evaluation latency by about 40%.
 
-여기서 일반화할 점은 **orchestration control state와 큰 user/task payload를 같은 객체와 같은 hot path로 취급하지 않는 것**이다.
+The point to generalize here is **not to treat orchestration control state and large user/task payloads as the same object on the same hot path**.
 
-## 헷갈리는 점
+## Confusing Points
 
-- Temporal의 event replay와 DBOS의 step checkpoint가 failure semantics에서 정확히 어떻게 다른가?
-- Durable Workflow와 Saga는 포함 관계인가, 사용 패턴 관계인가?
-- batch framework가 workflow orchestration까지 지원하면 어느 지점부터 책임이 과해지는가?
+- Exactly how do Temporal's event replay and DBOS's step checkpoint differ in failure semantics?
+- Are Durable Workflow and Saga in an inclusion relationship, or a usage-pattern relationship?
+- If a batch framework also supports workflow orchestration, from what point does its responsibility become excessive?
 
-## 다시 떠올리기
+## Recall
 
-Q. Durable Workflow가 durable하게 만드는 것은 무엇인가?  
-A. 단순 데이터가 아니라 "업무 실행의 진행 상태"다.
+Q. What does Durable Workflow make durable?  
+A. Not simply data, but "the progress state of business execution."
 
-Q. 일반 DB transaction과 무엇이 다른가?  
-A. 여러 시스템·긴 시간·대기·재시도를 하나의 ACID transaction으로 묶을 수 없는 경우를 다룬다.
+Q. How does it differ from an ordinary DB transaction?  
+A. It handles cases that cannot be bound into a single ACID transaction across multiple systems, long durations, waiting, and retries.
 
-Q. OxideBatch와 가장 큰 차이는?  
-A. OxideBatch는 bounded dataset processing의 restartability가 중심이고, Temporal/DBOS는 business process execution의 지속성이 중심이다.
+Q. What is the biggest difference from OxideBatch?  
+A. OxideBatch centers on restartability for bounded dataset processing, while Temporal/DBOS center on continuity of business process execution.
 
-Q. Production durability와 local evaluation이 왜 충돌할 수 있는가?  
-A. persistence·distribution·recovery machinery는 production 안정성에는 필요하지만, 반복 실행이 중요한 eval loop에는 실행 비용과 초기화 복잡성을 추가하기 때문이다.
+Q. Why can production durability and local evaluation conflict?  
+A. Because persistence, distribution, and recovery machinery is needed for production stability, but adds execution cost and initialization complexity to an eval loop where repeated runs matter.
 
-Q. 이를 완화하는 설계 방향은?  
-A. workflow business logic과 durable execution runtime을 분리해 같은 논리를 lightweight/durable runtime에서 각각 실행할 수 있게 하는 것이다.
+Q. What design direction mitigates this?  
+A. Separating workflow business logic from the durable execution runtime, so the same logic can run on lightweight and durable runtimes respectively.
 
 ## Related
 

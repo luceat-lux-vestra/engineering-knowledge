@@ -9,22 +9,22 @@ date: "2026-11-18T03:57:54+09:00"
 - Added: 2026-11-18
 - Source month: 2026-09
 
-## 한 줄 요약
+## Summary
 
-Telemetry 비용을 줄이기 위해 **byte 수를 줄이는 것**과, 장애 분석에 쓸모없는 **noise를 줄이는 것**은 같은 문제가 아니다.
+**Reducing the number of bytes** to cut telemetry costs and **reducing noise** that is useless for incident analysis are not the same problem.
 
-## 왜 중요한가
+## Why It Matters
 
-관측 비용이 커지면 흔히 INFO 로그 제거, sampling 비율 축소, retention 단축처럼 "쉽게 잘라낼 수 있는 category"부터 줄인다.
+When observability costs grow, teams commonly start by cutting the "easy-to-cut categories," such as removing INFO logs, reducing the sampling rate, or shortening retention.
 
-하지만 telemetry의 정보 가치는 용량과 비례하지 않는다.
+But the information value of telemetry is not proportional to its volume.
 
-- tenant_id, trace_id, deployment metadata처럼 작은 필드가 incident scope와 correlation에 결정적일 수 있다.
-- 반복되는 동일 stack trace처럼 큰 데이터가 추가 정보는 거의 주지 않을 수 있다.
+- Small fields such as tenant_id, trace_id, and deployment metadata can be decisive for incident scope and correlation.
+- Large data, such as repeated identical stack traces, may provide almost no additional information.
 
-따라서 "30% 줄이기" 같은 volume 목표만으로는 미래의 디버깅 질문에 답할 능력까지 같이 잘라낼 수 있다.
+A volume target such as "cut by 30%" can therefore also cut away the ability to answer future debugging questions.
 
-## 핵심 개념
+## Core Concepts
 
 - telemetry volume
 - signal / noise
@@ -35,9 +35,9 @@ Telemetry 비용을 줄이기 위해 **byte 수를 줄이는 것**과, 장애 �
 - investigation query
 - observability pipeline testing
 
-## 내가 이해한 예
+## Example
 
-다음 둘을 비교한다.
+Compare the following two.
 
 ~~~text
 trace_id = 32 chars
@@ -45,53 +45,53 @@ tenant_id = small string
 deployment_id = small string
 ~~~
 
-용량은 작지만 다음 질문에 답하게 해준다.
+They are small in volume, but they let you answer questions like these.
 
 ~~~text
-이 장애는 특정 고객만 영향받았나?
-이 alert의 trace는 어디인가?
-어느 배포 이후 시작됐나?
+Did this incident affect only a specific customer?
+Where is the trace for this alert?
+After which deployment did it start?
 ~~~
 
-반대로:
+By contrast:
 
 ~~~text
-동일한 4KB stack trace × 10,000
+the same 4KB stack trace × 10,000
 ~~~
 
-는 용량은 크지만 정보 증가는 제한적일 수 있다.
+is large in volume, but the increase in information may be limited.
 
-따라서 telemetry 최적화는 "몇 GB 줄였는가?"보다 "우리의 핵심 incident question에 여전히 답할 수 있는가?"를 같이 검증해야 한다.
+Telemetry optimization should therefore verify not only "How many GB did we cut?" but also "Can we still answer our core incident questions?"
 
-## Observability pipeline도 테스트 대상이다
+## The Observability Pipeline Is Also a Test Target
 
-Telemetry pipeline 변경 전후에 실제 운영 질문을 test case처럼 남길 수 있다.
+Real operational questions can be kept as test cases before and after changes to the telemetry pipeline.
 
-예:
+Examples:
 
-- 특정 tenant의 오류율을 분리할 수 있는가?
-- alert에서 관련 trace까지 연결할 수 있는가?
-- regression이 시작된 deployment를 찾을 수 있는가?
-- sampling 이후에도 rare failure를 분석할 수 있는가?
+- Can the error rate for a specific tenant be isolated?
+- Can an alert be connected to the relevant trace?
+- Can the deployment where a regression started be found?
+- Can rare failures still be analyzed after sampling?
 
-비용 절감이 성공했더라도 이 질문에 답하지 못하면 signal을 잃은 것이다.
+Even if the cost reduction succeeds, if these questions cannot be answered, signal has been lost.
 
-## 헷갈리는 점
+## Confusing Points
 
-- trace/log/metric 각각의 sampling policy를 어떤 기준으로 분리해야 하는가?
-- "나중에 필요할지도 모르는 signal"의 가치를 어떻게 사전에 평가하는가?
-- high-cardinality metadata와 비용 사이의 경계를 어떻게 정하는가?
+- By what criteria should sampling policies for traces, logs, and metrics be separated?
+- How can the value of "signal that might be needed later" be assessed in advance?
+- How should the boundary between high-cardinality metadata and cost be drawn?
 
-## 다시 떠올리기
+## Recall
 
-Q. Telemetry volume이 줄면 noise도 자동으로 줄어드는가?  
-A. 아니다. volume은 byte 수이고 signal은 그 데이터로 답할 수 있는 질문의 가치다.
+Q. If telemetry volume decreases, does noise automatically decrease too?  
+A. No. Volume is the number of bytes, and signal is the value of the questions that data can answer.
 
-Q. 작은 metadata가 왜 중요할 수 있는가?  
-A. tenant, trace, deployment 같은 작은 필드가 장애 범위와 인과관계를 연결하는 핵심 key가 될 수 있다.
+Q. Why can small metadata matter?  
+A. Small fields such as tenant, trace, and deployment can become the key links for incident scope and causality.
 
-Q. 좋은 최적화 검증 방법은?  
-A. 용량뿐 아니라 실제 incident query에 계속 답할 수 있는지 테스트하는 것이다.
+Q. What is a good way to verify an optimization?  
+A. Test not only the volume, but also whether real incident queries can still be answered.
 
 ## Related
 
