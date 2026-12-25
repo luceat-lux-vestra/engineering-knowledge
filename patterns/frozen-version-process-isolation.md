@@ -284,7 +284,7 @@ A. No. Supervision, resources, health, logging, and patch policy move to the app
 ## Sources
 
 - Martin Fowler, *Strangler Fig Application*
-  https://martinfowler.com/bliki/StranglerFigApplication.html
+  <https://martinfowler.com/bliki/StranglerFigApplication.html>
 - Danilo Sato / Martin Fowler, *Parallel Change*
-  https://www.martinfowler.com/bliki/ParallelChange.html
+  <https://www.martinfowler.com/bliki/ParallelChange.html>
 - A pattern note derived from a generalized design discussion. It does not describe the case of a specific organization or system, and no actual prototype verification has been performed yet.

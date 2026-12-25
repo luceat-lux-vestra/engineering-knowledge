@@ -79,4 +79,4 @@ A. No. Models where backpressure matters, such as streaming/SSE/WebSocket, remai
 ## Sources
 
 - InfoQ, *Virtual Threads after JDK 24: What Changed for Production Java*  
-  https://www.infoq.com/articles/virtual-threads-after-jdk24/
+  <https://www.infoq.com/articles/virtual-threads-after-jdk24/>

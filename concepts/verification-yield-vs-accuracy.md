@@ -123,4 +123,4 @@ A. No. Their model/context/failure modes can be correlated, so independence must
 ## Sources
 
 - InfoQ, *LLM Reliability Layers Under Test: Accuracy, Yield, and the Limits of Verification*  
-  https://www.infoq.com/articles/llm-reliability-layers-limits-accuracy/
+  <https://www.infoq.com/articles/llm-reliability-layers-limits-accuracy/>

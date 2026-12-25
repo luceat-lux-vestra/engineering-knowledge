@@ -110,4 +110,4 @@ A. Streaming architecture, too, can choose a different storage substrate dependi
 ## Sources
 
 - InfoQ, *Cloudflare K2 Builds Event Streams on R2 Object Storage, at a Second of Produce Latency*  
-  https://www.infoq.com/news/2026/10/cloudflare-k2-serverless-streams/
+  <https://www.infoq.com/news/2026/10/cloudflare-k2-serverless-streams/>

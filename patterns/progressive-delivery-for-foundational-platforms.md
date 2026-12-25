@@ -111,4 +111,4 @@ A. To maintain a small blast radius while observing problems that emerge over ti
 ## Sources
 
 - InfoQ / QCon, *Continuous Delivery for Foundational Platforms*  
-  https://www.infoq.com/presentations/cd-reliability-innovation/
+  <https://www.infoq.com/presentations/cd-reliability-innovation/>

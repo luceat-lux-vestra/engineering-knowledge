@@ -69,23 +69,23 @@ full compare
 
 Even if the application checks for existence first, a race remains between concurrent consumers.
 
-~~~text
+```text
 worker A: exists(event_id)? false
 worker B: exists(event_id)? false
 
 worker A: insert
 worker B: insert
-~~~
+```
 
 It is therefore safer to divide the roles as follows:
 
-~~~text
+```text
 application pre-check
 = an optimization that reduces unnecessary inserts
 
 UNIQUE(event_id)
 = correctness invariant
-~~~
+```
 
 A duplicate insert colliding with a UNIQUE constraint can be handled as an expected duplicate path.
 
@@ -120,6 +120,6 @@ A. A separate detection path is needed, such as drift metrics, heartbeats, a DLQ
 ## Sources
 
 - DZone, *Designing a Reliable Data Synchronization Layer: Idempotency, Ownership, and Observability*  
-  https://dzone.com/articles/data-sync-design
+  <https://dzone.com/articles/data-sync-design>
 - DZone, *Idempotency Under Concurrency: Why Your Application Check Isn't the Last Line of Defense*  
-  https://dzone.com/articles/idempotency-under-concurrency
+  <https://dzone.com/articles/idempotency-under-concurrency>

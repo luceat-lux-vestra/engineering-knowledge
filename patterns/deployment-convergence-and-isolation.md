@@ -125,4 +125,4 @@ A. To make one deployment's failures or scale characteristics interfere less wit
 ## Sources
 
 - InfoQ, *LinkedIn Replaces Argo CD with a Custom GitOps Engine for Kubernetes Deployments*  
-  https://www.infoq.com/news/2026/11/kubernetes-argocd-linkedin/
+  <https://www.infoq.com/news/2026/11/kubernetes-argocd-linkedin/>

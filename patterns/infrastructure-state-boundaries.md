@@ -98,4 +98,4 @@ A. No. As cross-state dependencies increase, new coupling arises.
 ## Sources
 
 - DZone, *Your Terraform Monolith Isn't Too Big. It's Tightly Coupled.*  
-  https://dzone.com/articles/terraform-state-coupling
+  <https://dzone.com/articles/terraform-state-coupling>

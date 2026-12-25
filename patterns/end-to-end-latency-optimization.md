@@ -137,10 +137,10 @@ A. Do less work, start work earlier, remove dependencies, and measure user-visib
 ## Sources
 
 - InfoQ, *Uber Eats Rebuilds Search Pipeline to Cut End-to-End Latency by 50%*  
-  https://www.infoq.com/news/2026/10/uber-eats-search-latency/
+  <https://www.infoq.com/news/2026/10/uber-eats-search-latency/>
 
 - SK DEVOCEAN, *A Web Performance Improvement Story with Claude Code*  
-  https://devocean.sk.com/blog/techBoardDetail.do?id=168230
+  <https://devocean.sk.com/blog/techBoardDetail.do?id=168230>
 
 - The GitHub Blog, *Improving site performance by shipping more CSS*  
-  https://blog.github.com/engineering/architecture-optimization/improving-site-performance-by-shipping-more-css/
+  <https://blog.github.com/engineering/architecture-optimization/improving-site-performance-by-shipping-more-css/>

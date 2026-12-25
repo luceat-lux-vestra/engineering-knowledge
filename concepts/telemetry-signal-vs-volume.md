@@ -104,4 +104,4 @@ A. Test not only the volume, but also whether real incident queries can still be
 ## Sources
 
 - DZone, *Cutting Telemetry Volume Is Not the Same as Cutting Noise*  
-  https://dzone.com/articles/telemetry-volume-noise
+  <https://dzone.com/articles/telemetry-volume-noise>
