@@ -63,8 +63,16 @@ Backward compatibility 요구는 보통 "구버전도 지원해달라"는 한 �
 
 ### 3. Deployment를 누가 제어하는가
 
-- Start script / deployment package를 우리 팀이 소유한다: infra 변경 없이 multi-process가 가능하다. 외부에서 보면 deployment 하나, external port 하나다.
-- Container manifest(Docker Compose, Kubernetes)를 우리 팀이 소유한다: sidecar container도 같은 효과를 낸다.
+제어권은 한 덩어리가 아니다. Start script, deployment package 내용물, container manifest, process 실행 정책이 각각 다른 팀 소유일 수 있고, 어느 조각을 우리가 바꿀 수 있는지가 설계를 정한다.
+
+- Start script를 우리 팀이 소유한다: script가 구버전 process를 먼저 띄우고 main을 시작하는 가장 단순한 multi-process가 가능하다.
+- **Start script는 infra 팀 소유이고 바꿀 수 없지만, deployment package 내용물(artifact)은 우리 팀이 만든다**: script는 기존처럼 main artifact 하나만 실행한다. 대신 **main application이 구버전 process를 child process로 직접 spawn하고 supervision까지 맡는다.** 외부에서 보면 deployment 하나, external port 하나, start script 변경 없음이다. 이 패턴이 성립하려면 아래 실행 환경 전제가 필요하다.
+  - Main process가 child process를 exec할 수 있다. 보안 정책(seccomp, noexec mount, process 수 제한)이 이를 막지 않는다.
+  - 구버전 artifact를 package에 함께 넣을 수 있다. Package에 파일 하나만 허용되면, 구버전 artifact를 main artifact 안에 resource로 embed해 runtime에 추출하는 방법까지 검토해야 한다. 추출 위치의 쓰기/실행 권한과 무결성 검증이 추가 전제가 된다.
+  - Localhost port bind가 허용된다. 외부 port 추가와 달리 localhost bind는 보통 infra 변경이 아니지만, 환경에 따라 금지될 수 있다.
+  - 두 JVM의 합산 memory/CPU가 기존 limit 안에 들어간다. Limit 증설이 필요하면 그 순간 infra 작업이 된다.
+  - Infra의 monitoring/health check가 "process 하나"를 가정하지 않는다. Child process 존재 자체가 경보나 정책 위반으로 잡히면 안 된다.
+- Container manifest(Docker Compose, Kubernetes)를 우리 팀이 소유한다: sidecar container도 같은 효과를 낸다. 단, manifest 변경이 infra 승인을 거치는 조직에서는 이름만 다를 뿐 infra 작업이다.
 - 아무것도 제어하지 못한다: 애플리케이션 내부 routing(multi-module, adapter)이 유일한 선택지다.
 - 환경 매핑도 확인해야 한다. 우리 쪽은 dev/stg/prd뿐인데 client 쪽 group이 여럿이면, 각 group이 어느 환경에 붙는지, group별 테스트 환경이 존재하는지가 필요하다.
 
@@ -100,7 +108,14 @@ frozen old-version process (localhost-only port)
    - 별도 log file, version label이 붙은 metric/trace
 ```
 
-Deployment package 안에 두 artifact가 함께 들어간다. Start script가 구버전 process를 먼저 띄우고 readiness를 확인한 뒤 main을 시작한다. Infra 입장에서는 기존 deployment, 기존 external port 그대로다.
+Deployment package 안에 두 artifact가 함께 들어간다. Start script가 infra 팀 소유라 바꿀 수 없는 경우, script는 기존처럼 main만 실행하고, **main이 시작 과정에서 구버전 process를 child로 spawn한 뒤 readiness를 확인하고 traffic을 받기 시작한다.** Infra 입장에서는 기존 deployment, 기존 external port, 기존 start script 그대로다.
+
+Main이 supervisor를 겸하면 새로운 결합이 생긴다.
+
+- Main이 죽으면 child도 함께 정리되어야 한다. 고아(orphan) process가 localhost port를 잡고 남아 있으면 다음 배포가 실패한다. 종료 signal 전파와 child reaping을 main이 책임진다.
+- Child가 죽으면 main이 restart/backoff하거나, 최소한 health를 degraded로 보고해야 한다.
+- Child의 stdout/stderr를 main log로 합칠지 별도 file로 보낼지 정한다. Infra log 수집이 main stdout만 본다면 별도 file은 보이지 않을 수 있다.
+- Startup 순서가 main 내부로 들어오므로, main readiness는 child readiness를 포함해야 한다. Child가 안 떴는데 main이 traffic을 받으면 구버전 요청만 실패한다.
 
 ### Proxy가 지켜야 할 것
 
@@ -114,7 +129,7 @@ Deployment package 안에 두 artifact가 함께 들어간다. Start script가 �
 
 Infra 변경이 없다는 것은 운영 책임이 사라진다는 뜻이 아니라 애플리케이션 팀으로 이동한다는 뜻이다.
 
-- Supervision: 구버전 process가 죽으면 restart하거나 alert해야 한다. Main health가 green인데 구버전만 죽어 있는 상태가 가장 나쁜 실패 모드다. Main health endpoint는 구버전 상태를 포함해야 한다.
+- Supervision: 구버전 process가 죽으면 restart하거나 alert해야 한다. Main health가 green인데 구버전만 죽어 있는 상태가 가장 나쁜 실패 모드다. Main health endpoint는 구버전 상태를 포함해야 한다. Start script를 바꿀 수 없으면 이 supervision은 main application 내부 코드가 된다.
 - Resource budget: 두 JVM이 기존 memory/CPU limit을 나눠 쓴다. 구버전 heap은 traffic에 맞게 작게 cap하고, 합산 사용량을 부하 상태에서 측정해야 한다. CPU throttling이 걸리면 두 process가 함께 느려진다.
 - Logging/observability: process별 log file, version label이 붙은 metric과 trace. 구버전 traffic, error, latency를 따로 볼 수 없으면 sunset 판단도 불가능하다.
 - Configuration/secrets: process별 설정(port, profile, credential)이 필요하고, secret을 deployment package에 복제하지 않고 양쪽에 주입해야 한다.
@@ -156,7 +171,7 @@ Infra 변경이 없다는 것은 운영 책임이 사라진다는 뜻이 아니�
 1. 요청/job 단위로 version을 식별할 수 있는가? 아니면 그것부터 고친다.
 2. 구버전을 지원하는 artifact가 있는가? 없으면 compatibility를 한 번 만든다.
 3. Version 수, traffic, 수명은? 적고 짧으면 frozen process, 많고 영구적이면 adapter나 영구 API.
-4. Deployment를 누가 제어하는가? Infra 가능하면 별도 deployment, 불가능하면 deployment 내부 multi-process.
+4. Deployment의 어느 조각을 제어하는가? Infra 가능하면 별도 deployment, start script만 못 바꾸면 main이 child를 spawn하는 multi-process, package 내용물도 못 바꾸면 애플리케이션 내부 routing.
 5. DB를 공유하는가? 공유하면 routing과 무관하게 expand-and-contract가 필수다.
 
 ## 헷갈리는 점
@@ -183,6 +198,9 @@ A. 아니다. Supervision, resource budget, health, logging, patch 정책이 애
 
 Q. 구버전 artifact가 존재하지 않으면?
 A. 누군가는 구버전 spec을 한 번 구현해야 한다. Compatibility service를 만들어 동결하거나 adapter를 둔다.
+
+Q. Start script가 infra 팀 소유라 바꿀 수 없으면?
+A. Script는 main만 실행하게 두고, main이 구버전 process를 child로 spawn해 supervision까지 맡는다. 단, child exec 허용, package에 구버전 artifact 포함 가능, localhost bind 허용, 합산 resource limit, infra monitoring의 process 가정이라는 실행 환경 전제가 성립해야 한다.
 
 ## Related
 
