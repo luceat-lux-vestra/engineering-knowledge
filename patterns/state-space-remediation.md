@@ -92,4 +92,4 @@ A. Because not all remediation steps have the same risk/cost, a minimum-cost pat
 ## Sources
 
 - InfoQ, *Stripe Uses Graph Search and State Machines to Automate Database Remediation*  
-  https://www.infoq.com/news/2026/08/database-remediation-graph/
+  <https://www.infoq.com/news/2026/08/database-remediation-graph/>
