@@ -132,7 +132,7 @@ First ask whether processing must differ by version at all: a compatible additiv
 
 - It exists and is runnable: the ideal case for a frozen process.
 - It exists but its runtime environment is gone: whether the old runtime, OS libraries, and configuration format work in the current environment must be verified. Freezing the artifact does not guarantee freezing the runtime.
-- No usable stored artifact: before requiring a new implementation, check for a reproducible rebuild from a past commit, tag, or CI run (see below). Only if there is neither a usable stored artifact nor a rebuild that meets the chosen freeze criterion (bytes or verified behavior) must someone implement the old spec at least once, as a frozen compatibility service or an adapter.
+- No usable stored artifact: before requiring a new implementation, check for a reproducible rebuild from a past commit, tag, or CI run (see below). Only if there is neither a usable stored artifact nor a rebuild that meets the chosen freeze criterion (bytes or verified behavior) must someone implement the old spec at least once, as a frozen compatibility service or an adapter. If the freeze criterion is byte identity and the original bytes cannot be recovered, no behavioral replacement satisfies it: recover the original bytes or explicitly agree to change the criterion to verified behavior before recommending a compatibility implementation.
 - Can the artifact be rebuilt? Is the build reproducible from a past commit, are build outputs archived, and who retrieves them by what path?
 - Validity of internal configuration: if configuration is included inside the artifact, are those values (endpoints, credentials, logging paths, etc.) still valid today? Can they be overridden with external configuration or system properties, or not?
 - Permitted scope of partial change: is it allowed to leave the application code untouched and change only non-functional configuration such as logging settings? If allowed, which approach preserves provenance: manually modifying the artifact, or branching from a past commit and rebuilding through CI?
@@ -152,7 +152,7 @@ Traps in rebuilding:
 - **Dependency availability**: libraries at past versions may have disappeared from the repository, or internal repository policy may have changed.
 - **Runtime version**: is the JDK/runtime version the past code requires present in the current build environment?
 - **Artifact name collisions**: does the rebuilt old-version artifact get uploaded under the same name/path as the latest artifact and overwrite it? A version-distinguishing name and storage location are needed.
-- **Reproducibility verification**: verify with contract tests that the rebuilt output behaves the same as the original. Byte-level identity usually cannot be expected, so state explicitly whether the freeze criterion is bytes or behavior.
+- **Reproducibility verification**: verify with contract tests that the rebuilt output behaves the same as the original. Byte-level identity usually cannot be expected, so state explicitly whether the freeze criterion is bytes or behavior. See [Reproducible Builds](../concepts/reproducible-builds.md) for the build inputs that can affect the result.
 - **Configuration validity**: also check whether the configuration inside the artifact is still valid in the current environment and whether it can be overridden.
 
 ### 3. Who Controls Which Piece of Deployment?
@@ -232,7 +232,7 @@ A frozen artifact will someday contain a vulnerable library. "Never change it" a
 - Old-version artifact exists + version identifiable + few versions: a frozen process is simple. If the DB is shared, expand-and-contract is also needed.
 - Old-version artifact exists + separate DB: frozen process; the easiest case.
 - A separate deployment is organizationally possible: gateway routing gives the cleanest isolation.
-- No usable old-version artifact and no reproducible rebuild meeting the freeze criterion: build a compatibility service and freeze it, or use an adapter. The old version must be implemented once. A rebuildable release commit needs no new implementation.
+- No usable old-version artifact and no reproducible rebuild meeting the freeze criterion: build a compatibility service and freeze it, or use an adapter. The old version must be implemented once. A rebuildable release commit needs no new implementation. Exception: if byte identity is the criterion and the original bytes are unrecoverable, a behavioral replacement does not satisfy it — recover the bytes or explicitly change the criterion first.
 - Spec difference at field level: adapter or content negotiation. A second process may be overkill.
 - Spec difference at behavior level: frozen process or compatibility service. Behavior branching inside the current code becomes permanent complexity.
 - Many versions: adapter + contract tests + a migration/sunset program. Process-per-version grows operationally in a linear fashion.
@@ -244,7 +244,7 @@ A frozen artifact will someday contain a vulnerable library. "Never change it" a
 Decision order:
 
 1. Can one handler honor both contracts (for example, a compatible additive change)? If so, no version identification or routing is needed. If handling must differ, can the version be identified per request/job? If not, agree on that first.
-2. Is there a usable artifact supporting the old version, or a reproducible rebuild that meets the freeze criterion? If neither, build the compatibility once or use an adapter.
+2. Is there a usable artifact supporting the old version, or a reproducible rebuild that meets the freeze criterion? If neither, build the compatibility once or use an adapter — unless byte identity is required and the original bytes cannot be recovered, in which case recover them or explicitly agree to change the freeze criterion before any behavioral replacement.
 3. What are the version count, traffic, and lifetime? If few and short, a frozen process; if many and permanent, an adapter or a permanent API.
 4. Which piece of deployment is controlled? That answer determines the set of possible solutions.
 5. Is the DB shared? If shared, expand-and-contract and schema-change lead time enter the design regardless of routing.
