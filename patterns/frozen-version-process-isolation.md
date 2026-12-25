@@ -131,11 +131,27 @@ Infra 변경이 없다는 것은 운영 책임이 사라진다는 뜻이 아니�
 
 - Supervision: 구버전 process가 죽으면 restart하거나 alert해야 한다. Main health가 green인데 구버전만 죽어 있는 상태가 가장 나쁜 실패 모드다. Main health endpoint는 구버전 상태를 포함해야 한다. Start script를 바꿀 수 없으면 이 supervision은 main application 내부 코드가 된다.
 - Resource budget: 두 JVM이 기존 memory/CPU limit을 나눠 쓴다. 구버전 heap은 traffic에 맞게 작게 cap하고, 합산 사용량을 부하 상태에서 측정해야 한다. CPU throttling이 걸리면 두 process가 함께 느려진다.
-- Logging/observability: process별 log file, version label이 붙은 metric과 trace. 구버전 traffic, error, latency를 따로 볼 수 없으면 sunset 판단도 불가능하다.
+- Logging/observability: 아래 별도 항목 참조. 구버전 traffic, error, latency를 따로 볼 수 없으면 sunset 판단도 불가능하다.
 - Configuration/secrets: process별 설정(port, profile, credential)이 필요하고, secret을 deployment package에 복제하지 않고 양쪽에 주입해야 한다.
 - Graceful shutdown: 배포/종료 시 두 process 모두 in-flight 요청을 drain해야 한다. 종료 순서와 timeout을 정한다.
 - Rollback: Main을 rollback해도 구버전 routing이 깨지지 않아야 한다. Routing 설정과 구버전 artifact version은 deployment package와 함께 versioning한다.
 - Artifact provenance: 동결된 artifact의 checksum을 기록해 "정말 변하지 않았음"을 검증할 수 있어야 한다.
+
+### Logging 설계
+
+Multi-process에서 logging은 부수 사항이 아니라 설계 항목이다. 특히 동결된 구버전은 logging 설정조차 바꿀 수 없을 수 있다.
+
+- 수집 경로: Infra log collector(filebeat, fluent-bit, journald, cloud logging 등)가 무엇을 수집하는가. Main stdout만 수집하면 child의 별도 log file은 보이지 않는다. 그 경우 child stdout/stderr를 main stdout으로 merge하거나, collector가 읽는 위치에 file을 둬야 한다.
+- Pipe deadlock: Child 출력을 pipe로 받으면서 main이 계속 drain하지 않으면 pipe buffer가 차서 child가 block된다. 상속(inherit), file redirect, 전담 drain thread 중 하나로 명시적으로 설계한다.
+- 동결된 logging 설정: 구버전 artifact의 log format, level, appender를 바꿀 수 없다면, 환경변수/system property로 조정 가능한 범위와 불가능한 범위를 구분한다. Format을 못 바꾸면 수집 단계에서 parsing 규칙을 version별로 둔다.
+- 구조화와 상관관계: Timestamp(timezone 포함), level, service/version/group, pid, host/instance, trace ID, request ID, route, status, latency를 공통 field로 맞춘다. Main에서 child로 proxy할 때 trace context와 request ID를 header로 전파해야 두 process의 log를 한 요청으로 이을 수 있다.
+- Interleaving: 두 process가 같은 stdout/file에 쓰면 line 단위 원자성이 필요하다. Stack trace 같은 multiline log가 섞이면 parsing이 깨지므로, JSON 한 줄 log나 process별 file 분리가 안전하다.
+- Rotation과 disk: Process별 file이면 rotation 주체(logrotate, appender, collector), 보존 기간, disk quota를 정한다. 동결된 구버전의 appender가 rotation 후 file을 다시 여는지(copytruncate vs rename)도 확인한다. Disk full은 두 process를 함께 죽인다.
+- 중복과 비용: Proxy(main)와 child가 같은 error를 각각 log하면 중복 집계된다. 어느 쪽이 원본 error를 남기고 어느 쪽이 routing 결과만 남길지 정한다. 구버전 traffic이 많으면 log volume과 수집 비용도 version별로 측정한다.
+- 민감 정보: 구버전 spec의 payload, 인증 header, 개인정보가 log에 남지 않는지 확인한다. 동결된 구버전의 masking 규칙이 현재 기준과 다를 수 있다.
+- Supervision event: Child 시작(pid, artifact checksum), 종료(exit code/signal), restart 횟수, readiness 실패는 main이 log로 남긴다. 이 log가 없으면 구버전 장애의 원인 추적이 불가능하다.
+- 순서와 시계: 두 process log의 시간 순서는 host clock 동기화를 전제한다. Millisecond 단위 순서가 필요하면 timestamp만으로 부족하고 trace/request ID로 묶어야 한다.
+- Level 변경: 장애 시 구버전 log level을 올릴 수 있는가. 동결 artifact는 재시작 없이 level 변경이 불가능할 수 있으며, 그 경우 재시작 절차와 traffic 영향까지 운영 절차에 포함한다.
 
 ### 보안 패치와 동결의 충돌
 
@@ -198,6 +214,9 @@ A. 아니다. Supervision, resource budget, health, logging, patch 정책이 애
 
 Q. 구버전 artifact가 존재하지 않으면?
 A. 누군가는 구버전 spec을 한 번 구현해야 한다. Compatibility service를 만들어 동결하거나 adapter를 둔다.
+
+Q. Multi-process logging에서 가장 먼저 확인할 것은?
+A. Infra collector가 무엇을 수집하는가. Main stdout만 수집하면 child log file은 보이지 않으므로 merge하거나 수집 위치를 맞춰야 한다. 그다음이 trace/request ID 전파와 동결된 구버전의 logging 설정 변경 가능 범위다.
 
 Q. Start script가 infra 팀 소유라 바꿀 수 없으면?
 A. Script는 main만 실행하게 두고, main이 구버전 process를 child로 spawn해 supervision까지 맡는다. 단, child exec 허용, package에 구버전 artifact 포함 가능, localhost bind 허용, 합산 resource limit, infra monitoring의 process 가정이라는 실행 환경 전제가 성립해야 한다.
