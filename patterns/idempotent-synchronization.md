@@ -91,7 +91,7 @@ A duplicate insert colliding with a UNIQUE constraint can be handled as an expec
 
 The key is to **place final authority for preventing duplicates in a concurrency-safe storage primitive**.
 
-Redis SETNX or an application lock can also be used depending on the situation, but if the final business row is authoritatively stored in a relational DB, you should verify that that DB's UNIQUE/PK constraints and transaction boundary actually guarantee the invariant.
+Redis SETNX or an application lock can also be used depending on the situation, but if the final business row is authoritatively stored in a relational DB, you should verify that the DB's UNIQUE/PK constraints and transaction boundary actually guarantee the invariant.
 
 ## Confusing Points
 
