@@ -111,6 +111,24 @@ Version 식별과 수명은 우리 혼자 정할 수 없다. Client(와 그 dev 
 - 내부 설정의 유효성: Artifact 안에 설정이 포함된 경우, 그 값(endpoint, credential, logging 경로 등)이 현재도 유효한가. 외부 설정이나 system property로 override할 수 있는가, 없는가.
 - 부분 변경의 허용 범위: Application code는 그대로 두고 logging 설정 같은 비기능 설정만 바꾸는 것이 허용되는가. 허용된다면 수동으로 artifact를 수정하는 방식과, 과거 commit에서 branch해 CI로 다시 build하는 방식 중 어느 쪽이 provenance를 지키는가.
 
+#### 구버전 artifact를 다시 만드는 방법
+
+대부분의 팀은 git 이력에서 구버전 artifact를 다시 만들 수 있다. 방법은 여러 가지이며, 각각 전제가 다르다.
+
+- **보관된 artifact 사용**: 과거 build 산출물이 artifact storage에 남아 있으면 그대로 쓴다. 가장 강한 동결이지만, 보관 기간과 무결성(checksum) 확인이 전제다.
+- **과거 commit에서 branch**: 구버전 spec에 해당하는 commit을 git log에서 찾고, 그 commit에서 branch를 만들어 CI가 build한다. Logging 설정 같은 비기능 변경만 얹는 것도 이 branch에서 하면 review와 provenance가 남는다.
+- **Tag 기반 build**: Release tag가 있으면 그 tag를 checkout해 build한다. Tag가 실제 배포본과 일치하는지가 전제다.
+- **CI 수동 실행(workflow_dispatch 등)**: CI가 branch/tag/commit ref를 지정해 수동 실행을 지원하면, 별도 branch 없이 특정 commit을 build할 수 있다. 단, workflow 정의 자체가 그 commit 시점의 것인지 현재 것인지에 따라 결과가 달라진다.
+
+재build의 함정:
+
+- **CI 정의의 시대 차이**: 과거 commit의 workflow는 지금은 지원 종료된 action version, runner image, secret 이름을 참조할 수 있다. 반대로 현재 workflow로 과거 code를 build하면 build 방식이 달라져 산출물이 원본과 다를 수 있다.
+- **Dependency 가용성**: 과거 version의 library가 repository에서 사라졌거나, 사내 repository 정책이 바뀌었을 수 있다.
+- **Runtime version**: 과거 code가 요구하는 JDK/runtime version이 현재 build 환경에 있는가.
+- **Artifact 이름 충돌**: 재build한 구버전 artifact가 최신 artifact와 같은 이름/경로로 upload되어 덮어쓰지 않는가. Version이 구분되는 이름과 보관 위치가 필요하다.
+- **재현성 검증**: 재build 산출물이 원본과 behavior가 같은지 contract test로 확인한다. Byte 단위 일치는 보통 기대할 수 없으므로, 동결의 기준이 byte인지 behavior인지를 명시한다.
+- **설정 유효성**: Artifact 내부 설정이 현재 환경에서도 유효한지, override 가능한지를 함께 확인한다.
+
 ### 3. Deployment의 어느 조각을 누가 제어하는가
 
 제어권은 한 덩어리가 아니다. Start script, deployment package 내용물, container manifest, process 실행 정책, gateway route가 각각 다른 소유자일 수 있다.
