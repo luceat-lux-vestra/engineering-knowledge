@@ -9,17 +9,17 @@ date: "2026-11-17T00:20:13+09:00"
 - Added: 2026-11-17
 - Source month: 2026-08
 
-## 한 줄 요약
+## Summary
 
-개별 component 하나의 failure가 **연결 관계와 부하 전달을 통해 주변 component를 차례로 무너뜨려 전체 시스템 장애로 확대되는 현상**이다.
+A phenomenon in which **the failure of a single component, through connections and load transfer, brings down surrounding components one after another and expands into a failure of the whole system**.
 
-## 왜 중요한가
+## Why It Matters
 
-"각 서비스가 각각 충분히 안정적이다"와 "전체 시스템이 장애를 견딘다"는 다른 문제다.
+"Each service is sufficiently stable on its own" and "the whole system withstands failure" are different problems.
 
-분산 시스템에서는 timeout, retry, shared dependency, autoscaling, connection pool 같은 연결 메커니즘이 오히려 failure를 주변으로 전파할 수 있다.
+In distributed systems, connection mechanisms such as timeouts, retries, shared dependencies, autoscaling, and connection pools can instead propagate failure to the surroundings.
 
-## 핵심 개념
+## Core Concepts
 
 - cascading failure
 - blast radius
@@ -31,27 +31,27 @@ date: "2026-11-17T00:20:13+09:00"
 - shared dependency
 - system property vs component property
 
-## 내가 이해한 예
+## Example
 
 ```text
-Service A 장애
+Service A failure
      ↓
-B의 요청 지연
+B's requests delayed
      ↓
-client retry 증가
+client retries increase
      ↓
-B/C connection pool 고갈
+B/C connection pools exhausted
      ↓
-timeout 증가
+timeouts increase
      ↓
-더 많은 retry
+more retries
      ↓
-전체 시스템 붕괴
+whole system collapse
 ```
 
-A 하나의 장애 자체보다 **retry와 shared resource를 통한 증폭 경로**가 문제다.
+More than the failure of A alone, the problem is the **amplification path through retries and shared resources**.
 
-따라서 resilience는 단순히 A를 더 강하게 만드는 것만으로 해결되지 않는다.
+Resilience is therefore not solved simply by making A stronger.
 
 ```text
 failure isolation
@@ -61,24 +61,24 @@ failure isolation
 + dependency reduction
 ```
 
-처럼 failure propagation path를 끊어야 한다.
+The failure propagation path must be cut, as above.
 
-## 헷갈리는 점
+## Confusing Points
 
-- circuit breaker와 load shedding 중 어떤 것을 먼저 적용해야 하는가?
-- retry budget을 시스템 전체 수준에서 어떻게 설계하는가?
-- 공용 DB/queue처럼 완전히 분리하기 어려운 dependency의 blast radius는 어떻게 줄이는가?
+- Which should be applied first, circuit breaker or load shedding?
+- How should a retry budget be designed at the whole-system level?
+- How can the blast radius of a dependency that is hard to separate completely, such as a shared DB/queue, be reduced?
 
-## 다시 떠올리기
+## Recall
 
-Q. component reliability와 system resilience가 왜 다른가?  
-A. component가 각각 안정적이어도 연결 구조가 failure를 증폭하면 전체 시스템은 쉽게 무너질 수 있다.
+Q. Why are component reliability and system resilience different?  
+A. Even if each component is stable, if the connection structure amplifies failure, the whole system can collapse easily.
 
-Q. retry는 항상 resilience 기능인가?  
-A. 아니다. 제한되지 않은 retry는 장애 시 추가 부하를 만들어 collapse를 가속할 수 있다.
+Q. Is retry always a resilience feature?  
+A. No. Unbounded retries can create additional load during a failure and accelerate collapse.
 
-Q. 핵심 설계 목표는?  
-A. failure가 다른 영역으로 전파되는 경로와 blast radius를 제한하는 것.
+Q. What is the core design goal?  
+A. To limit the paths along which failure propagates to other areas, and the blast radius.
 
 ## Related
 
