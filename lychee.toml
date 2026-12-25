@@ -1,0 +1,12 @@
+# Lychee external-link checking. Internal relative links are already
+# validated by .github/scripts/project-knowledge.mjs.
+max_retries = 3
+timeout = 20
+cache = true
+max_cache_age = "1d"
+accept = [200, 206, 403]
+exclude = [
+  "^https?://localhost",
+  "^https?://127\\.0\\.0\\.1",
+]
+exclude_private = true
