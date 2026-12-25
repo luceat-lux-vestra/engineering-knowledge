@@ -1,3 +1,8 @@
+---
+title: "Verification Yield vs Accuracy"
+date: "2026-11-18T09:24:34+09:00"
+---
+
 # Verification Yield vs Accuracy
 
 - Status: seed

@@ -1,3 +1,8 @@
+---
+title: "Infrastructure State Boundaries"
+date: "2026-11-18T03:58:03+09:00"
+---
+
 # Infrastructure State Boundaries
 
 - Status: seed

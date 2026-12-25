@@ -1,3 +1,8 @@
+---
+title: "Progressive Collapse"
+date: "2026-11-17T00:20:13+09:00"
+---
+
 # Progressive Collapse
 
 - Status: seed

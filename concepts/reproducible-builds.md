@@ -1,3 +1,8 @@
+---
+title: "Reproducible Builds"
+date: "2026-11-18T06:42:07+09:00"
+---
+
 # Reproducible Builds
 
 - Status: seed

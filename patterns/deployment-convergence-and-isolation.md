@@ -1,3 +1,8 @@
+---
+title: "Deployment Convergence and Isolation"
+date: "2026-11-18T09:24:38+09:00"
+---
+
 # Deployment Convergence and Isolation
 
 - Status: seed
