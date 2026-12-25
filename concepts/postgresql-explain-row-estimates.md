@@ -1,3 +1,8 @@
+---
+title: "Reading Row Estimates in PostgreSQL EXPLAIN"
+date: "2026-12-13T19:47:37+09:00"
+---
+
 # Reading Row Estimates in PostgreSQL EXPLAIN
 
 - Status: seed
@@ -15,14 +20,14 @@
 ## 핵심 개념
 
 - `rows`는 플래너가 예상한 **노드의 출력 행 수**다. 스캔한 전체 행 수가 아니다.
-- `actual rows`는 노드 1회 실행당 평균 출력 행 수다. 같은 노드의 `rows`와 비교할 때는 둘 다 1회 실행 기준으로 보고, 총 출력량이 궁금할 때만 `loops`를 곱한다.
+- `actual rows`는 노드 1회 실행당 평균 출력 행 수다. 같은 노드의 `rows`와 비교할 때는 둘 다 1회 실행 기준으로 보고, 총 출력량을 가늠하려면 `loops`를 곱하되, 표시된 평균 행 수에 반올림이 있으면 이 값은 근사치다.
 - `LIMIT`처럼 상위 노드가 일찍 읽기를 멈추면 예상치와 실제치가 다를 수 있다. 차이를 바로 통계 오류로 보지 않는다.
 
 ## 내가 이해한 예
 
 전체 주문에서 `pending`은 약 10.9%지만 테넌트 42의 주문은 전부 `pending`이라고 하자. 두 조건을 독립으로 보면 테넌트 42의 1,000건 중 약 109건만 맞을 것 같다. 실제로는 1,000건 모두 해당한다.
 
-테스트 DB의 한 세션에서 아래 SQL을 실행한다. 임시 테이블만 사용하며 마지막에 롤백한다.
+실험 전용 테스트 DB의 새 연결(활성 트랜잭션이 없는 세션)에서 아래 SQL 블록 전체를 실행한다. 기존 작업과 세션을 공유하지 않는다. 임시 테이블과 그 통계만 사용하며 마지막에 롤백한다. 통계 이름을 생략하면 대상 테이블과 같은 임시 스키마에서 이름을 자동으로 정한다.
 
 ~~~sql
 BEGIN;
@@ -40,7 +45,7 @@ EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)
 SELECT tenant_id, status FROM ek_orders
 WHERE tenant_id = 42 AND status = 'pending';
 
-CREATE STATISTICS ek_orders_tenant_status (mcv)
+CREATE STATISTICS (mcv)
 ON tenant_id, status FROM ek_orders;
 ANALYZE ek_orders;
 
