@@ -18,9 +18,9 @@ When an older API spec must continue to be supported, the options divide into an
 A backward-compatibility requirement usually arrives as a single sentence — "please support the old version too" — but in reality it is a set of options with different costs.
 
 - Adapter layer: old-version translation logic lives permanently inside the current codebase. Changes are made in one place, but old-version behavior is re-verified with every release of the current code.
-- Multi-module: module boundaries protect the old-version code, but it is recompiled and re-verified with current dependencies inside a single artifact/runtime. It is a freeze by agreement not to change it, not an artifact freeze.
+- Multi-module: module boundaries protect the old-version code inside a single artifact/runtime; modules rebuilt from source are recompiled and re-verified with current dependencies, while a pinned prebuilt artifact can be packaged unchanged (though shared runtime dependencies may still warrant re-verification). It is a freeze by agreement not to change it, not an artifact freeze.
 - Separate deployment + gateway routing: isolation is the cleanest and independent deployment is possible, but who can create the port, route, and deployment target runs into organizational boundaries.
-- Compatibility service: a small service that translates the old spec into the current spec is built once and frozen. This is the option when no usable old-version artifact exists and none can be reproducibly rebuilt.
+- Compatibility service: a small service that translates the old spec into the current spec is built once and frozen. This is one option when no usable old-version artifact exists and none can be reproducibly rebuilt, or when the difference is behavioral enough that translation is cheaper than isolation.
 - Frozen process: the old-version artifact is run as a separate process; not rebuilding it preserves its bytes, and the separate process adds runtime/dependency isolation. In return, operational responsibilities such as supervision, resources, health, and logging move.
 
 The core question is not "which architecture is best," but **"in this situation, which preconditions hold, who builds it, who operates it, and how long does the old version live?"** The same requirement has a different correct answer when the preconditions differ.
@@ -222,7 +222,7 @@ A frozen artifact will someday contain a vulnerable library. "Never change it" a
 ### 9. Verification and Test Environments
 
 - Contract tests: are old-spec request/response pairs pinned as golden tests to verify that behavior is the same even when routed through the mechanism?
-- Traffic replay/shadow: can real old-version requests be replayed for comparison? Sanitizing personal data is not enough: replay must not repeat real side effects. Restrict replay/shadow to safe or idempotent operations, or run mutating requests only against an isolated data store with external effects (notifications, queue publications, downstream calls) stubbed or suppressed, so an operation is never executed twice against shared production dependencies.
+- Traffic replay/shadow: can real old-version requests be replayed for comparison? Sanitizing personal data is not enough: replay must not repeat real side effects. Against shared production dependencies, allow only operations verified to have no relevant side effects; run every mutating request — idempotent or not, since replaying a historical write can overwrite a newer legitimate update — only against an isolated data store with external effects (notifications, queue publications, downstream calls) stubbed or suppressed.
 - Kill test: has the old-version process been killed to verify that restart/alert/health reporting works?
 - Test environment correspondence: is the old-version mechanism needed in each of the internal test, client test, and production environments? A compatibility mechanism that works only in production is an unverified mechanism.
 - Load measurement: have combined resources, startup time, and proxy latency overhead been recorded?
@@ -244,7 +244,7 @@ A frozen artifact will someday contain a vulnerable library. "Never change it" a
 Decision order:
 
 1. Can one handler honor both contracts (for example, a compatible additive change)? If so, no version identification or routing is needed. If handling must differ, can the version be identified per request/job? If not, agree on that first.
-2. Is there a usable artifact supporting the old version, or a reproducible rebuild that meets the freeze criterion? If neither, build the compatibility once.
+2. Is there a usable artifact supporting the old version, or a reproducible rebuild that meets the freeze criterion? If neither, build the compatibility once or use an adapter.
 3. What are the version count, traffic, and lifetime? If few and short, a frozen process; if many and permanent, an adapter or a permanent API.
 4. Which piece of deployment is controlled? That answer determines the set of possible solutions.
 5. Is the DB shared? If shared, expand-and-contract and schema-change lead time enter the design regardless of routing.
@@ -261,7 +261,7 @@ Decision order:
 ## Recall
 
 Q. What is the difference between multi-module and multi-process?
-A. Multi-module protects with module boundaries inside a single artifact/runtime and is recompiled and re-verified at every release. Multi-process runs the artifact as a separate process, giving runtime/dependency isolation; byte-level freezing comes from not rebuilding or replacing the artifact, which is a separate property.
+A. Multi-module protects with module boundaries inside a single artifact/runtime; modules rebuilt from source are recompiled and re-verified at every release, while a pinned prebuilt artifact packaged unchanged is not recompiled, though shared dependencies may still require re-verification. Multi-process runs the artifact as a separate process, giving runtime/dependency isolation; byte-level freezing comes from not rebuilding or replacing the artifact, which is a separate property.
 
 Q. What must be determined first before choosing a solution?
 A. Whether one handler can honor both contracts; if not, how a request identifies its version, and whether a usable old-version artifact exists or can be reproducibly rebuilt. If identification or the artifact path has no answer, agreement comes before design.
