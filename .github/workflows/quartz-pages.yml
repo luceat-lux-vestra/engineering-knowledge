@@ -50,7 +50,7 @@ jobs:
         run: npm ci
 
       - name: Test knowledge validation and projection
-        run: node --test .github/scripts/project-knowledge.test.mjs
+        run: node --test .github/scripts/project-knowledge.test.mjs .github/scripts/run-quartz.test.mjs
 
       - name: Validate and project knowledge
         run: |
@@ -59,11 +59,11 @@ jobs:
 
       - name: Install configured Quartz plugins
         working-directory: .quartz-src
-        run: npx quartz plugin install --from-config
+        run: node ../.github/scripts/run-quartz.mjs plugin install --from-config
 
       - name: Build Quartz
         working-directory: .quartz-src
-        run: npx quartz build
+        run: node ../.github/scripts/run-quartz.mjs build
 
       - name: Deduplicate rendered note titles and verify fragments
         run: node .github/scripts/project-knowledge.mjs --polish-titles
