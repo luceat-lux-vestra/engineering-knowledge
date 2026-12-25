@@ -9,19 +9,19 @@ date: "2026-11-18T09:24:38+09:00"
 - Added: 2026-11-18
 - Source month: 2026-11
 
-## 한 줄 요약
+## Summary
 
-대규모 deployment system에서는 "resource가 현재 healthy하다"보다 **내가 의도한 특정 deployment generation이 실제로 convergence했는지**를 추적하고, deployment 간 shared controller state가 만드는 failure coupling을 줄이는 것이 중요하다.
+In a large-scale deployment system, what matters is less whether "a resource is currently healthy" than **tracking whether the specific deployment generation you intended has actually converged**, and reducing the failure coupling created by shared controller state between deployments.
 
-## 왜 중요한가
+## Why It Matters
 
-GitOps controller가 많은 application과 cluster 상태를 한 process/cache/watch graph에서 공유하면 한 deployment의 규모나 이상 동작이 다른 deployment의 reconciliation에도 영향을 줄 수 있다.
+If a GitOps controller shares the state of many applications and clusters in a single process, cache, and watch graph, the scale or abnormal behavior of one deployment can affect reconciliation for other deployments as well.
 
-또 단순히 현재 Kubernetes object가 Healthy/Synced라고 해서 방금 요청한 revision이 실제로 반영된 것인지 항상 명확한 것은 아니다.
+Moreover, just because the current Kubernetes objects are Healthy/Synced does not always make it clear whether the revision you just requested has actually been applied.
 
-따라서 deployment identity와 convergence proof를 명시적으로 다루는 것이 중요하다.
+It is therefore important to handle deployment identity and convergence proof explicitly.
 
-## 핵심 개념
+## Core Concepts
 
 - GitOps
 - desired state
@@ -34,9 +34,9 @@ GitOps controller가 많은 application과 cluster 상태를 한 process/cache/w
 - ephemeral worker
 - rollout identity
 
-## 내가 이해한 예
+## Example
 
-공유 controller:
+A shared controller:
 
 ~~~text
 deployment A ─┐
@@ -44,9 +44,9 @@ deployment B ─┼─> shared watch/cache/controller
 deployment C ─┘
 ~~~
 
-A가 매우 크거나 비정상 상태가 되면 shared resource pressure가 B/C에도 영향을 줄 수 있다.
+If A becomes very large or enters an abnormal state, the resulting shared resource pressure can also affect B and C.
 
-격리된 방식:
+An isolated approach:
 
 ~~~text
 deployment A -> worker A
@@ -54,26 +54,24 @@ deployment B -> worker B
 deployment C -> worker C
 ~~~
 
-각 deployment worker가 짧은 lifecycle을 가지고 자신의 rollout만 처리하면 failure coupling을 줄일 수 있다.
+If each deployment worker has a short lifecycle and handles only its own rollout, failure coupling can be reduced.
 
-## Convergence identity가 필요하다
+## Convergence Identity Is Needed
 
-단순 질문:
-
-~~~text
-현재 resource가 Healthy인가?
-~~~
-
-보다 더 강한 질문:
+A stronger question is needed than the simple question:
 
 ~~~text
-deployment generation G가 의도한 desired state가
-현재 live state에 정확히 convergence했는가?
+Is the current resource Healthy?
 ~~~
 
-가 필요하다.
+Namely:
 
-이를 위해:
+~~~text
+Has the desired state intended by deployment generation G
+converged exactly onto the current live state?
+~~~
+
+To do this, rollout identity can be maintained as follows:
 
 ~~~text
 previous desired state
@@ -84,14 +82,12 @@ three-way diff
         ↓
 apply
         ↓
-generation G convergence 확인
+verify generation G convergence
 ~~~
 
-처럼 rollout identity를 유지할 수 있다.
+## Generalization
 
-## 일반화
-
-이 개념은 Kubernetes에만 한정되지 않는다.
+This concept is not limited to Kubernetes.
 
 - schema migration
 - infrastructure rollout
@@ -99,24 +95,24 @@ generation G convergence 확인
 - feature flag propagation
 - distributed cache/config convergence
 
-에서도 "현재 상태가 괜찮다"와 "내가 방금 요청한 변경이 정확히 반영됐다"는 다른 질문이다.
+In these cases, too, "the current state looks fine" and "the change I just requested has been applied exactly" are different questions.
 
-## 헷갈리는 점
+## Confusing Points
 
-- per-deployment isolation의 overhead가 shared controller 이점보다 커지는 지점은 어디인가?
-- convergence를 선언하려면 어떤 resource가 authoritative해야 하는가?
-- partial rollout이나 intentionally skipped target은 generation verdict에 어떻게 포함하는가?
+- At what point does the overhead of per-deployment isolation outweigh the benefits of a shared controller?
+- Which resources must be authoritative in order to declare convergence?
+- How should a partial rollout or intentionally skipped targets be included in the generation verdict?
 
-## 다시 떠올리기
+## Recall
 
-Q. Healthy/Synced와 deployment convergence는 같은가?  
-A. 아니다. 특정 rollout generation의 의도가 실제 live state에 반영됐는지를 별도로 증명해야 할 수 있다.
+Q. Are Healthy/Synced and deployment convergence the same thing?  
+A. No. You may need to prove separately that the intent of a specific rollout generation has been reflected in the actual live state.
 
-Q. Shared controller의 위험은?  
-A. cache/watch/resource pressure와 failure가 여러 deployment 사이에 coupling될 수 있다.
+Q. What is the risk of a shared controller?  
+A. Cache, watch, and resource pressure, as well as failures, can become coupled across multiple deployments.
 
-Q. Isolation의 목표는?  
-A. 한 deployment의 failure나 scale 특성이 다른 deployment의 reconciliation을 덜 방해하게 만드는 것이다.
+Q. What is the goal of isolation?  
+A. To make one deployment's failures or scale characteristics interfere less with reconciliation for other deployments.
 
 ## Related
 

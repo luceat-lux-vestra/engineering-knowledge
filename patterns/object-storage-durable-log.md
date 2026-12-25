@@ -9,25 +9,25 @@ date: "2026-11-18T06:42:15+09:00"
 - Added: 2026-11-18
 - Source month: 2026-10
 
-## 한 줄 요약
+## Summary
 
-모든 event stream이 millisecond latency를 필요로 하는 것은 아니며, **더 높은 latency를 받아들이면 object storage를 durable log의 중심으로 사용해 비용·durability·elasticity를 얻을 수 있다.**
+Not every event stream needs millisecond latency, and **if higher latency is acceptable, using object storage at the center of a durable log can provide cost, durability, and elasticity benefits.**
 
-## 왜 중요한가
+## Why It Matters
 
-Kafka류 broker는 낮은 latency와 높은 throughput을 위해 dedicated cluster와 local/durable log 구조를 운영한다.
+Kafka-like brokers operate dedicated clusters and local/durable log structures for low latency and high throughput.
 
-하지만 다음 workload라면 다른 trade-off가 가능하다.
+But for the following workloads, a different trade-off is possible:
 
-- event delivery가 수백 ms~수초여도 된다.
-- storage durability가 매우 중요하다.
-- workload가 bursty하다.
-- broker fleet를 상시 운영하고 싶지 않다.
-- object storage economics가 더 중요하다.
+- Event delivery taking hundreds of milliseconds to a few seconds is acceptable.
+- Storage durability is very important.
+- The workload is bursty.
+- You do not want to operate a broker fleet at all times.
+- Object storage economics matter more.
 
-Cloudflare K2는 R2 object storage 위에 partitioned durable log를 구현한 사례다.
+Cloudflare K2 is a case of implementing a partitioned durable log on top of R2 object storage.
 
-## 핵심 개념
+## Core Concepts
 
 - durable log
 - object storage
@@ -38,9 +38,9 @@ Cloudflare K2는 R2 object storage 위에 partitioned durable log를 구현한 �
 - elasticity
 - storage-compute separation
 
-## 내가 이해한 예
+## Example
 
-Kafka류:
+Kafka-like:
 
 ~~~text
 producer
@@ -51,8 +51,8 @@ replicated log
   ↓
 consumer
 
-장점: 낮은 latency
-대가: broker infrastructure
+Advantage: low latency
+Cost: broker infrastructure
 ~~~
 
 Object-storage log:
@@ -66,38 +66,38 @@ object storage
   ↓
 consumer
 
-장점: durability / cost / elastic storage
-대가: 더 높은 latency
+Advantage: durability / cost / elastic storage
+Cost: higher latency
 ~~~
 
-K2 공개 사례에서는 p99 produce latency를 약 1초 수준으로 설명한다.
+In the public K2 case, p99 produce latency is described as being on the order of about 1 second.
 
-즉 "Kafka보다 느리다"가 실패가 아니라 **workload가 허용하는 latency budget을 storage economics와 교환한 설계**다.
+In other words, "slower than Kafka" is not a failure, but **a design that trades the latency budget the workload allows for storage economics**.
 
-## 언제 어울리지 않는가
+## When It Does Not Fit
 
-- sub-millisecond 또는 low-single-digit ms latency가 핵심인 경우
-- high-frequency request/reply coordination
-- consumer가 극도로 빠른 tailing을 요구하는 경우
-- ordering semantics를 object-storage layer에서 감당하기 어려운 경우
+- When sub-millisecond or low-single-digit-ms latency is essential
+- High-frequency request/reply coordination
+- When consumers require extremely fast tailing
+- When ordering semantics are difficult to handle in the object-storage layer
 
-## 헷갈리는 점
+## Confusing Points
 
-- object write granularity와 small-object amplification은 어떻게 제어하는가?
-- partition hot spot은 어떤 방식으로 분산하는가?
-- consumer offset/checkpoint는 별도 metadata plane에 저장하는가?
-- exactly-once에 가까운 semantics를 어디까지 제공할 수 있는가?
+- How do you control object write granularity and small-object amplification?
+- How are partition hot spots distributed?
+- Are consumer offsets/checkpoints stored in a separate metadata plane?
+- How close to exactly-once semantics can be provided?
 
-## 다시 떠올리기
+## Recall
 
-Q. Object storage를 log에 쓰는 핵심 조건은?  
-A. 낮은 latency보다 durability, elasticity, cost가 더 중요한 workload여야 한다.
+Q. What is the key condition for using object storage for a log?  
+A. It should be a workload where durability, elasticity, and cost matter more than low latency.
 
-Q. Kafka를 대체한다는 뜻인가?  
-A. 아니다. latency/operations trade-off가 다른 별도 설계점이다.
+Q. Does this mean replacing Kafka?  
+A. No. It is a separate design point with a different latency/operations trade-off.
 
-Q. K2 사례가 보여주는 가장 중요한 점은?  
-A. streaming architecture도 workload latency budget에 따라 storage substrate를 다르게 선택할 수 있다는 점이다.
+Q. What is the most important point shown by the K2 case?  
+A. Streaming architecture, too, can choose a different storage substrate depending on the workload's latency budget.
 
 ## Related
 

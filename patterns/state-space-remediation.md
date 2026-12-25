@@ -9,17 +9,17 @@ date: "2026-11-17T00:20:18+09:00"
 - Added: 2026-11-17
 - Source month: 2026-08
 
-## 한 줄 요약
+## Summary
 
-복구 로직을 장애별 `if/else`와 runbook의 집합으로 쌓는 대신, **현재 상태·허용 가능한 상태·전이 비용을 그래프로 모델링하고 안전한 복구 경로를 탐색**할 수 있다.
+Instead of accumulating recovery logic as a collection of per-failure `if/else` branches and runbooks, you can **model the current state, allowable states, and transition costs as a graph and search for a safe recovery path**.
 
-## 왜 중요한가
+## Why It Matters
 
-인프라 topology가 복잡해질수록 장애마다 hard-coded remediation sequence를 추가하는 방식은 중간 상태와 복합 장애를 다루기 어려워진다.
+As infrastructure topology grows more complex, adding a hard-coded remediation sequence for each failure makes it harder to handle intermediate states and compound failures.
 
-Stripe는 MongoDB shard remediation에서 infrastructure state를 graph/state machine으로 모델링하고 search algorithm으로 복구 계획을 계산하는 접근을 공개했다.
+Stripe has published an approach for MongoDB shard remediation that models infrastructure state as a graph/state machine and computes recovery plans with a search algorithm.
 
-## 핵심 개념
+## Core Concepts
 
 - state machine
 - state graph
@@ -30,9 +30,9 @@ Stripe는 MongoDB shard remediation에서 infrastructure state를 graph/state ma
 - partial remediation
 - planner + executor separation
 
-## 내가 이해한 예
+## Example
 
-기존 방식:
+The conventional approach:
 
 ```text
 if primary_down:
@@ -42,16 +42,16 @@ if replica_lagging:
     rebuild_replica()
 
 if primary_down && replica_lagging:
-    ... 또 예외 추가
+    ... add yet another exception
 ```
 
-상태가 늘어날수록 조합이 폭발한다.
+As the number of states grows, combinations explode.
 
-state-space 방식:
+The state-space approach:
 
 ```text
-현재 상태 S0
-   ↓ 가능한 전이
+current state S0
+   ↓ possible transitions
 S1 ──cost 1──> S2
  │             │
  cost 5        cost 1
@@ -60,27 +60,27 @@ S1 ──cost 1──> S2
 S3 ──────────> VALID
 ```
 
-복구 시스템은 "이 장애 이름에 해당하는 runbook"을 고르는 것이 아니라 현재 state에서 valid state까지의 안전하고 비용이 낮은 path를 계산한다.
+The recovery system does not choose "the runbook corresponding to this failure name," but computes a safe, low-cost path from the current state to a valid state.
 
-완전 정상 상태까지 갈 수 없더라도 더 나은 intermediate state를 선택하는 partial remediation도 모델링할 수 있다.
+Even if it cannot reach a fully healthy state, partial remediation—choosing a better intermediate state—can also be modeled.
 
-## 헷갈리는 점
+## Confusing Points
 
-- state explosion을 실제 운영에서 어떻게 제한하는가?
-- transition cost를 시간/위험도/데이터 손실 가능성 중 무엇으로 정의하는가?
-- planner가 잘못된 topology/state를 입력받았을 때의 안전장치는?
-- human approval을 어느 transition 앞에 두는가?
+- How do you limit state explosion in real operations?
+- How do you define transition cost: by time, risk, or potential data loss?
+- What safeguards exist when the planner receives an incorrect topology/state as input?
+- Before which transitions should human approval be placed?
 
-## 다시 떠올리기
+## Recall
 
-Q. runbook 방식의 근본적 약점은?  
-A. 장애 조합과 intermediate state가 늘수록 hard-coded sequence가 폭발한다.
+Q. What is the fundamental weakness of the runbook approach?  
+A. As failure combinations and intermediate states increase, hard-coded sequences explode.
 
-Q. graph search가 해결하려는 것은?  
-A. 현재 state에서 허용 가능한 state까지의 복구 경로를 동적으로 계산하는 것.
+Q. What does graph search aim to solve?  
+A. Dynamically computing a recovery path from the current state to an allowable state.
 
-Q. 왜 Dijkstra가 등장할 수 있는가?  
-A. 모든 remediation step의 위험/비용이 같지 않기 때문에 최소 step 수보다 최소 비용 경로가 필요할 수 있다.
+Q. Why might Dijkstra come into play?  
+A. Because not all remediation steps have the same risk/cost, a minimum-cost path may be needed rather than a minimum-step path.
 
 ## Related
 
