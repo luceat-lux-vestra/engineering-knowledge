@@ -78,6 +78,10 @@ Q. 추정이 109행에서 1,000행으로 맞아졌는데 왜 여전히 순차 �
 
 A. 통계는 플래너가 데이터 분포를 보는 방식을 바꾼다. 테이블을 읽는 경로나 실제 읽기 비용까지 자동으로 바꾸지는 않는다.
 
+## Related
+
+- [End-to-End Latency Optimization](../patterns/end-to-end-latency-optimization.md)
+
 ## Sources
 
 - [PostgreSQL: Using EXPLAIN](https://www.postgresql.org/docs/19/using-explain.html)
