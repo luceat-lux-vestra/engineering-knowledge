@@ -1,0 +1,5 @@
+# Typos configuration for engineering-knowledge.
+# Allowlist technical identifiers and proper nouns as findings appear.
+[default.extend-words]
+# Quartz / site tooling
+quartz = "quartz"
