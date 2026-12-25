@@ -245,7 +245,7 @@ Decision order:
 
 1. Can one handler honor both contracts (for example, a compatible additive change)? If so, no version identification or routing is needed. If handling must differ, can the version be identified per request/job? If not, agree on that first.
 2. If a separate old-version implementation is needed, is there a usable artifact supporting the old version, or a usable reproducible rebuild that both runs in the target environment and meets the freeze criterion? Byte identity alone does not satisfy the freeze requirement if the artifact or rebuild cannot run. If neither, build the compatibility once or use an adapter — unless byte identity is required without a usable byte-identical artifact, in which case recover the bytes and restore their execution environment if needed, or explicitly agree to change the freeze criterion before any behavioral replacement.
-3. What are the version count, traffic, and lifetime? If few and short, a frozen process; if many and permanent, an adapter or a permanent API.
+3. If distinct version handling is needed, what are the version count, traffic, and lifetime? If few and short, a frozen process; if many and permanent, an adapter or a permanent API.
 4. Which piece of deployment is controlled? That answer determines the set of possible solutions.
 5. Is the DB shared? If shared, expand-and-contract and schema-change lead time enter the design regardless of routing.
 6. Who bears operational, logging, patch, and test responsibility? A solution without an answer to this is not a complete solution.
