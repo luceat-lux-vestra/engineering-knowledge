@@ -116,7 +116,7 @@ Durable workflow does not necessarily require a separate orchestration service.
 
 If Postgres is already a core operational dependency and the workload scale fits, the following primitives can be combined:
 
-~~~text
+```text
 workflow row
     ↓
 SELECT ... FOR UPDATE SKIP LOCKED
@@ -128,7 +128,7 @@ one worker claims it
 lease / heartbeat
     ↓
 expired lease → re-enqueue
-~~~
+```
 
 The key is to push each distributed-systems invariant down into DB primitives as much as possible, rather than leaving it as an application convention.
 
@@ -149,7 +149,7 @@ When evaluating a large workflow, loading the entire task input/output into memo
 
 Conductor's direction of evolution is roughly as follows:
 
-~~~text
+```text
 workflow metadata / blueprint
         ↓
 lightweight evaluation
@@ -161,7 +161,7 @@ independent storage
 indexing / long-term history
         ↓
 separated outside the execution critical path
-~~~
+```
 
 In Netflix's public case, they reported changing the structure so workflow scale could grow from about 2,500 tasks to 30,000 tasks, and reducing p99 workflow evaluation latency by about 40%.
 
@@ -202,12 +202,12 @@ A. Separating workflow business logic from the durable execution runtime, so the
 ## Sources
 
 - InfoQ, *Runtime-Agnostic AI Workflows: a Pattern for Production Durability and Fast Eval Iteration*  
-  https://www.infoq.com/articles/ai-workflow-pattern/
+  <https://www.infoq.com/articles/ai-workflow-pattern/>
 - DBOS Architecture  
-  https://docs.dbos.dev/architecture
+  <https://docs.dbos.dev/architecture>
 - Temporal Documentation  
-  https://docs.temporal.io/
+  <https://docs.temporal.io/>
 - InfoQ, *Implementing Durable Workflows on Postgres without an External Orchestrator*  
-  https://www.infoq.com/articles/durable-workflows-postgres/
+  <https://www.infoq.com/articles/durable-workflows-postgres/>
 - InfoQ, *Netflix Reworks Conductor for 420 Million Monthly Workflow Executions and 10X Larger Workflows*  
-  https://www.infoq.com/news/2026/09/netflix-conductor-4-workflow/
+  <https://www.infoq.com/news/2026/09/netflix-conductor-4-workflow/>
