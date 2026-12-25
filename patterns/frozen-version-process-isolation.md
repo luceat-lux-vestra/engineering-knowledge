@@ -20,8 +20,8 @@ A backward-compatibility requirement usually arrives as a single sentence — "p
 - Adapter layer: old-version translation logic lives permanently inside the current codebase. Changes are made in one place, but old-version behavior is re-verified with every release of the current code.
 - Multi-module: module boundaries protect the old-version code, but it is recompiled and re-verified with current dependencies inside a single artifact/runtime. It is a freeze by agreement not to change it, not an artifact freeze.
 - Separate deployment + gateway routing: isolation is the cleanest and independent deployment is possible, but who can create the port, route, and deployment target runs into organizational boundaries.
-- Compatibility service: a small service that translates the old spec into the current spec is built once and frozen. This is the option when no old-version artifact exists.
-- Frozen process: the old-version artifact is run as a separate process and frozen at the byte level. In return, operational responsibilities such as supervision, resources, health, and logging move.
+- Compatibility service: a small service that translates the old spec into the current spec is built once and frozen. This is the option when no usable old-version artifact exists and none can be reproducibly rebuilt.
+- Frozen process: the old-version artifact is run as a separate process; not rebuilding it preserves its bytes, and the separate process adds runtime/dependency isolation. In return, operational responsibilities such as supervision, resources, health, and logging move.
 
 The core question is not "which architecture is best," but **"in this situation, which preconditions hold, who builds it, who operates it, and how long does the old version live?"** The same requirement has a different correct answer when the preconditions differ.
 
@@ -56,7 +56,7 @@ Even for the same "support the old version" requirement, the solution changes wh
 
 ### Forms of Spec Difference
 
-- Additive: field additions, optional extensions. Usually absorbable at the same endpoint.
+- Additive: field additions, optional extensions. Usually absorbable at the same endpoint; a compatible additive change may need no version identification or routing if one handler can honor both contracts.
 - Format: differences in names, types, encoding, and date/amount representation. Often solved with a translation layer.
 - Error semantics: differences in the error-code scheme and in how failures are expressed. Translatable, but if the client depends on errors, contract tests become important.
 - Auth: differences in authentication method or authorization rules. Often not solvable by translation, and a security review is needed.
@@ -118,7 +118,7 @@ The items below are inputs to choosing a solution. Because the answer to each it
 
 ### 1. How Is the Version Identified?
 
-Routing is possible only if the server can tell which spec version a request belongs to.
+First ask whether processing must differ by version at all: a compatible additive change (for example, an optional field with a default) can be served by one handler with no version identification or routing. Identification is required only when handling or routing must differ, and routing is then possible only if the server can tell which spec version a request belongs to.
 
 - Identifier candidates: URL path, header, client ID, tenant/group ID, certificate, source address, etc. Which identifiers already exist, and which must be newly agreed on?
 - Can the identifier be verified, or must the value sent by the client be trusted? If it cannot be verified, how is the failure of a wrong identifier being routed to the wrong version detected?
@@ -132,7 +132,7 @@ Routing is possible only if the server can tell which spec version a request bel
 
 - It exists and is runnable: the ideal case for a frozen process.
 - It exists but its runtime environment is gone: whether the old runtime, OS libraries, and configuration format work in the current environment must be verified. Freezing the artifact does not guarantee freezing the runtime.
-- It does not exist: someone must implement the old spec at least once. The only remaining options are building a compatibility service and freezing it, or putting in an adapter.
+- No usable stored artifact: before requiring a new implementation, check for a reproducible rebuild from a past commit, tag, or CI run (see below). Only if there is neither a usable stored artifact nor a rebuild that meets the chosen freeze criterion (bytes or verified behavior) must someone implement the old spec at least once, as a frozen compatibility service or an adapter.
 - Can the artifact be rebuilt? Is the build reproducible from a past commit, are build outputs archived, and who retrieves them by what path?
 - Validity of internal configuration: if configuration is included inside the artifact, are those values (endpoints, credentials, logging paths, etc.) still valid today? Can they be overridden with external configuration or system properties, or not?
 - Permitted scope of partial change: is it allowed to leave the application code untouched and change only non-functional configuration such as logging settings? If allowed, which approach preserves provenance: manually modifying the artifact, or branching from a past commit and rebuilding through CI?
@@ -157,7 +157,7 @@ Traps in rebuilding:
 
 ### 3. Who Controls Which Piece of Deployment?
 
-Control is not one lump. The start script, the contents of the deployment package, the container manifest, the process execution policy, and the gateway route can each have a different owner.
+Control is not one lump. The start script, the contents of the deployment package, the container manifest, the process execution policy, and the gateway route can each have a different owner. Which piece you control decides where isolation can live (see [Deployment Convergence and Isolation](deployment-convergence-and-isolation.md)), and state held by the infrastructure rather than the application bounds what the application can work around (see [Infrastructure State Boundaries](infrastructure-state-boundaries.md)).
 
 - Can the start script be changed? If not, is a variant possible in which the main application spawns the child process and also takes on supervision?
 - Can an artifact be added to the deployment package? If only a single artifact is allowed, is embedding the old-version artifact inside it and extracting it at runtime worth considering, and is that complexity worth bearing?
@@ -170,7 +170,7 @@ Organizational boundaries often determine the answer before technical superiorit
 
 ### 4. Is Data Shared?
 
-- Shared DB: regardless of the routing method, expand-and-contract migration is essential. The combination of frozen code and an evolving schema is the most common breakage path. Column renames/drops are not done in one step; they go through the stages of add → transition → remove.
+- Shared DB: regardless of the routing method, expand-and-contract migration is essential. The combination of frozen code and an evolving schema is the most common breakage path. Column renames/drops are not done in one step; they go through the stages of add → transition → remove, with both representations kept synchronized during transition, including writes from the frozen process (dual-write, trigger, view, or another compatibility layer). Contraction is gated on the frozen consumers: retain the old column/interface until every dependent frozen reader/writer has retired, migrated, or gained a compatibility layer — removing it earlier breaks unchanged frozen SQL, and an unsynchronized frozen writer leaves the new representation stale.
 - Owner of schema changes and lead time: who changes the schema, and how many days does one change take? A migration with several stages must be calculated by multiplying that lead time accordingly.
 - Separate DB: schema coupling disappears; the easiest case.
 - Shared cache, queue, and file storage receive the same question. If the key format or message format the old version uses changes, the frozen process breaks.
@@ -189,7 +189,7 @@ Organizational boundaries often determine the answer before technical superiorit
 
 Building a compatibility mechanism and operating it are different costs.
 
-- Supervision: if the old-version process dies, who restarts it and who receives the alert? The state where main health is green but only the old version is dead is the worst failure mode. Does health reporting include the old version's state?
+- Supervision: if the old-version process dies, who restarts it and who receives the alert? The state where main health is green but only the old version is dead is the worst failure mode. Does health reporting include the old version's state? Waiting on or health-coupling to the frozen process couples the two versions' availability, the failure-coupling side of [Deployment Convergence and Isolation](deployment-convergence-and-isolation.md).
 - Resource budget: several processes share the existing memory/CPU limits. Has the combined usage been measured under load? When a limit is hit, which process dies first (the scope of an OOM kill), and does CPU throttling slow everything down together?
 - Graceful shutdown: on deployment/shutdown, do all processes drain in-flight requests? To whom is the termination signal delivered, and what is the grace period? Does an orphan process remain holding a port and block the next deployment?
 - Rollback: can only one side be rolled back? Is version pairing (the combination of main and old version) managed explicitly?
@@ -222,7 +222,7 @@ A frozen artifact will someday contain a vulnerable library. "Never change it" a
 ### 9. Verification and Test Environments
 
 - Contract tests: are old-spec request/response pairs pinned as golden tests to verify that behavior is the same even when routed through the mechanism?
-- Traffic replay/shadow: can real old-version requests be replayed for comparison? If they contain personal data, sanitization of the replay itself is needed.
+- Traffic replay/shadow: can real old-version requests be replayed for comparison? Sanitizing personal data is not enough: replay must not repeat real side effects. Restrict replay/shadow to safe or idempotent operations, or run mutating requests only against an isolated data store with external effects (notifications, queue publications, downstream calls) stubbed or suppressed, so an operation is never executed twice against shared production dependencies.
 - Kill test: has the old-version process been killed to verify that restart/alert/health reporting works?
 - Test environment correspondence: is the old-version mechanism needed in each of the internal test, client test, and production environments? A compatibility mechanism that works only in production is an unverified mechanism.
 - Load measurement: have combined resources, startup time, and proxy latency overhead been recorded?
@@ -232,19 +232,19 @@ A frozen artifact will someday contain a vulnerable library. "Never change it" a
 - Old-version artifact exists + version identifiable + few versions: a frozen process is simple. If the DB is shared, expand-and-contract is also needed.
 - Old-version artifact exists + separate DB: frozen process; the easiest case.
 - A separate deployment is organizationally possible: gateway routing gives the cleanest isolation.
-- No old-version artifact: build a compatibility service and freeze it, or use an adapter. The old version must be implemented once.
+- No usable old-version artifact and no reproducible rebuild meeting the freeze criterion: build a compatibility service and freeze it, or use an adapter. The old version must be implemented once. A rebuildable release commit needs no new implementation.
 - Spec difference at field level: adapter or content negotiation. A second process may be overkill.
 - Spec difference at behavior level: frozen process or compatibility service. Behavior branching inside the current code becomes permanent complexity.
 - Many versions: adapter + contract tests + a migration/sunset program. Process-per-version grows operationally in a linear fashion.
 - Old-version traffic is permanent: treat it as a permanent second API. Its own deployment, SLO, and budget.
 - The client can upgrade within a deadline: parallel change (expand-migrate-contract) and a sunset with a date. Compatibility is a bridge, not a residence.
-- Version not identifiable: stop. Agreeing on an identifier precedes all design.
+- Version not identifiable and handling must differ by version: stop. Agreeing on an identifier precedes routing design. A compatible additive change that one handler can serve needs neither an identifier nor routing.
 - No deployment control: an application-internal solution (multi-module, adapter) is the only option. If control is partial, that piece determines the design.
 
 Decision order:
 
-1. Can the version be identified per request/job? If not, agree on that first.
-2. Is there an artifact supporting the old version? If not, build the compatibility once.
+1. Can one handler honor both contracts (for example, a compatible additive change)? If so, no version identification or routing is needed. If handling must differ, can the version be identified per request/job? If not, agree on that first.
+2. Is there a usable artifact supporting the old version, or a reproducible rebuild that meets the freeze criterion? If neither, build the compatibility once.
 3. What are the version count, traffic, and lifetime? If few and short, a frozen process; if many and permanent, an adapter or a permanent API.
 4. Which piece of deployment is controlled? That answer determines the set of possible solutions.
 5. Is the DB shared? If shared, expand-and-contract and schema-change lead time enter the design regardless of routing.
@@ -252,7 +252,7 @@ Decision order:
 
 ## Confusing Points
 
-- "Frozen" has two meanings. If it means "we agreed not to change that code," a multi-module structure suffices. If it means "that artifact must absolutely not change," process isolation is needed. Running several contexts/ports inside one runtime also shares dependencies, so it is not an artifact freeze.
+- "Frozen" conflates three separate properties. Artifact immutability means the bytes do not change; an unchanged published artifact can in principle run inside the current runtime if its dependencies allow, so byte stability alone does not require a separate process. Runtime/dependency isolation is what a separate process or deployment provides; shared dependencies affect runtime behavior, not the artifact bytes. Recompilation is a property of the build arrangement (for example, a multi-module build recompiles old code with current dependencies), not of freezing itself. State which of the three the requirement actually demands.
 - A multi-module structure protects old-version code, but a dependency upgrade can break the old version, and there is a re-verification cost at every release.
 - An adapter has a single point of change, but old-version behavior carries regression risk with every change to the current code.
 - Freezing does not eliminate maintenance cost; it changes its form. Code-change cost moves to supervision, resource, logging, and patch-policy cost.
@@ -261,10 +261,10 @@ Decision order:
 ## Recall
 
 Q. What is the difference between multi-module and multi-process?
-A. Multi-module protects with module boundaries inside a single artifact/runtime and is recompiled and re-verified at every release. Multi-process runs a separate artifact as a separate process and freezes it at the byte level.
+A. Multi-module protects with module boundaries inside a single artifact/runtime and is recompiled and re-verified at every release. Multi-process runs the artifact as a separate process, giving runtime/dependency isolation; byte-level freezing comes from not rebuilding or replacing the artifact, which is a separate property.
 
 Q. What must be determined first before choosing a solution?
-A. How a request identifies its version, and whether an old-version artifact exists. If either has no answer, agreement comes before design.
+A. Whether one handler can honor both contracts; if not, how a request identifies its version, and whether a usable old-version artifact exists or can be reproducibly rebuilt. If identification or the artifact path has no answer, agreement comes before design.
 
 Q. What is essential when sharing a DB?
 A. Expand-and-contract migration and calculating schema-change lead time. A new schema change must not break old-version queries.
