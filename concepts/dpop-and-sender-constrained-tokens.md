@@ -147,6 +147,6 @@ A. Because the API checks the key binding between the token and the proof.
 ## Sources
 
 - InfoQ, *Google Adopts DPoP to Strengthen OAuth 2.0 against Token Theft and Replay Attacks*  
-  https://www.infoq.com/news/2026/10/google-dpop-oauth2/
+  <https://www.infoq.com/news/2026/10/google-dpop-oauth2/>
 - InfoQ, *Server-Side DPoP and Token Exchange in Spring Security 7*  
-  https://www.infoq.com/articles/spring-security-7-server-side-dpop-token-exchange/
+  <https://www.infoq.com/articles/spring-security-7-server-side-dpop-token-exchange/>

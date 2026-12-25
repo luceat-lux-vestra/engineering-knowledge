@@ -86,6 +86,6 @@ A. It can partially reduce the need to replicate the same dataset to a separate 
 ## Sources
 
 - Spotify Engineering, *Indexing the Data Lake for Online Point Queries*  
-  https://engineering.atspotify.com/2026/7/indexing-the-data-lake-for-online-point-queries
+  <https://engineering.atspotify.com/2026/7/indexing-the-data-lake-for-online-point-queries>
 - InfoQ, *Spotify Builds External Index to Enable Low Latency Point Queries on its Data Lake*  
-  https://www.infoq.com/news/2026/08/spotify-data-lake-point-queries/
+  <https://www.infoq.com/news/2026/08/spotify-data-lake-point-queries/>

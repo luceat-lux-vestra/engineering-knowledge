@@ -114,24 +114,24 @@ What matters in long-running work is not that the model "remembers" the previous
 
 Anthropic's long-running agent harness case used artifacts such as:
 
-~~~text
+```text
 feature list
 progress file
 git history
 test result
 init script
-~~~
+```
 
 Each session behaves like this:
 
-~~~text
+```text
 Read the current state
 → pick one unfinished feature
 → implement it
 → end-to-end verification
 → update the progress file
 → commit
-~~~
+```
 
 The criterion for a good checkpoint/receipt is simple.
 
@@ -147,13 +147,13 @@ In Shopify's Gisting case, a system prompt of about 6,000 tokens was compressed 
 
 This differs from ordinary summarization.
 
-~~~text
+```text
 full prompt
    ↓ teacher behavior
 learned gist tokens
    ↓
 Reproduce the same behavior as closely as possible
-~~~
+```
 
 Context engineering therefore has distinct layers.
 
@@ -171,7 +171,7 @@ Research on AI-assisted development has reported that even as code/commit/PR vol
 
 Viewed as a queue:
 
-~~~text
+```text
 agent coding capacity ↑↑
         ↓
 PR arrival rate ↑
@@ -179,7 +179,7 @@ PR arrival rate ↑
 human review / CI / integration capacity unchanged
         ↓
 queueing / rework / review delay ↑
-~~~
+```
 
 Agent productivity should therefore be assessed not just by "how much code was generated," but together with:
 
@@ -200,7 +200,7 @@ In a case where Google analyzed coding-agent traces, some sessions exposed to st
 
 This can be seen as **Agent Distraction**.
 
-~~~text
+```text
 obsolete TODO
 stale architecture note
 closed bug reference
@@ -209,7 +209,7 @@ dead code comment
 agent mistakes it for task-relevant signal
         ↓
 scope drift / extra exploration / rework
-~~~
+```
 
 Repository hygiene is therefore not just cleanup for humans.
 
@@ -253,13 +253,13 @@ A. It isolates parallel agents' filesystem state, reducing the problem of misrea
 ## Sources
 
 - InfoQ / QCon London, *The Right 300 Tokens Beat 100k Noisy Ones: The Architecture of Context Engineering*  
-  https://www.infoq.com/presentations/architecture-context-engineering/
+  <https://www.infoq.com/presentations/architecture-context-engineering/>
 - Educative newsletter, *Why your coding agent breaks at turn 50* (2026-08-29)
 - Anthropic Engineering, *Effective harnesses for long-running agents*  
-  https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+  <https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents>
 - Shopify Engineering, *Gisting: Compressing LLM Agent context to ↑ throughput and ↓ cost*  
-  https://shopify.engineering/gisting
+  <https://shopify.engineering/gisting>
 - InfoQ, *Study Finds AI-generated Code Fails to Boost Productivity Due to Downstream Bottlenecks*  
-  https://www.infoq.com/news/2026/10/jellyfish-ai-productivity/
+  <https://www.infoq.com/news/2026/10/jellyfish-ai-productivity/>
 - InfoQ, *Google Finds That Technical Debt Can Derail Coding Agents through "Agent Distraction"*  
-  https://www.infoq.com/news/2026/11/google-agent-distraction/
+  <https://www.infoq.com/news/2026/11/google-agent-distraction/>

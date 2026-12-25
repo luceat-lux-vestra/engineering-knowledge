@@ -138,7 +138,6 @@ The following are required.
 - [State-Space Remediation](patterns/state-space-remediation.md)
 - [Durable Workflow](systems/durable-workflow.md)
 
-
 ## Knowledge set — 2026-09
 
 - [Telemetry Signal vs Volume](concepts/telemetry-signal-vs-volume.md)
@@ -151,7 +150,6 @@ Updated existing notes:
 
 - [Durable Workflow](systems/durable-workflow.md) — Postgres durable execution and Netflix Conductor scaling
 - [Agent Context Engineering](concepts/agent-context-engineering.md) — durable receipts and context compression
-
 
 ## Knowledge set — 2026-10
 
@@ -170,7 +168,6 @@ Updated existing notes:
 Promotion candidate, not yet created in R2A:
 
 - Distributed batch with database-only coordination — Spring Batch brokerless partitioning as evidence for an OxideBatch experiment
-
 
 ## Knowledge set — 2026-11
 

@@ -121,4 +121,4 @@ A. Yes. The failure/interleaving questions themselves expose design defects earl
 ## Sources
 
 - InfoQ / QCon, *How to Find Resilience Bugs in Systems that Don't Exist*  
-  https://www.infoq.com/presentations/formal-methods-principles/
+  <https://www.infoq.com/presentations/formal-methods-principles/>

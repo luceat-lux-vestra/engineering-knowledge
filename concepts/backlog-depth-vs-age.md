@@ -201,8 +201,8 @@ A. Treat queue depth and oldest message age as separate metrics.
 ## Sources
 
 - InfoQ, *Beyond Offset Lag: Computing Time in Queue for Apache Hudi Data Lake Pipelines at Petabyte Scale*  
-  https://www.infoq.com/articles/beyond-offset-lag-kafka-apache-hudi/
+  <https://www.infoq.com/articles/beyond-offset-lag-kafka-apache-hudi/>
 - DZone, *Consumer Lag Is the Wrong Finish Line*  
-  https://dzone.com/articles/consumer-lag-recovery
+  <https://dzone.com/articles/consumer-lag-recovery>
 - InfoQ / QCon, *Uncorking Queueing Bottlenecks with OpenTelemetry*  
-  https://www.infoq.com/presentations/opentelemetry-queue-observability/
+  <https://www.infoq.com/presentations/opentelemetry-queue-observability/>

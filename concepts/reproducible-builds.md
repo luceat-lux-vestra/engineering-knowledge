@@ -118,4 +118,4 @@ A. To prevent undeclared external state from affecting the build result.
 ## Sources
 
 - DZone, *"Works on My Machine" Is an Architecture Problem*  
-  https://dzone.com/articles/works-on-my-machine-architecture
+  <https://dzone.com/articles/works-on-my-machine-architecture>

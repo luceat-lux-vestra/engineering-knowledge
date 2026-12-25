@@ -111,4 +111,4 @@ A. Ownership and cleanup become unclear, and failure/cancellation can leak.
 ## Sources
 
 - InfoQ, *JEP 543 Finalizes Structured Concurrency in JDK 28, Ending Seven Preview Rounds*  
-  https://www.infoq.com/news/2026/10/jep-543-jdk-28/
+  <https://www.infoq.com/news/2026/10/jep-543-jdk-28/>

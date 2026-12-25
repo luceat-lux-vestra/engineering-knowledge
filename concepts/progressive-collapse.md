@@ -92,4 +92,4 @@ A. To limit the paths along which failure propagates to other areas, and the bla
 ## Sources
 
 - InfoQ, *Understanding Progressive Collapse: How To Avoid A Cascading Failure*  
-  https://www.infoq.com/presentations/progressive-collapse-system-resilience/
+  <https://www.infoq.com/presentations/progressive-collapse-system-resilience/>

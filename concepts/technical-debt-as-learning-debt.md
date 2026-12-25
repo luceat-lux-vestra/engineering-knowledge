@@ -116,4 +116,4 @@ A. Because the speed of implementation can outpace the rate at which the team fo
 ## Sources
 
 - InfoQ, *Technical Debt Is Social; It Is the Price of Learning by Doing*  
-  https://www.infoq.com/news/2026/11/tech-debt-learning-doing/
+  <https://www.infoq.com/news/2026/11/tech-debt-learning-doing/>
