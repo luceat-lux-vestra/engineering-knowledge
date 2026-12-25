@@ -1,3 +1,8 @@
+---
+title: "End-to-End Latency Optimization"
+date: "2026-11-18T06:42:18+09:00"
+---
+
 # End-to-End Latency Optimization
 
 - Status: learning
