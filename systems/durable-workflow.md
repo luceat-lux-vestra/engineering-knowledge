@@ -64,7 +64,7 @@ shipping   WAITING
 
 Even when a new worker comes up, instead of unconditionally re-performing completed steps, it continues using the stored history/checkpoint.
 
-Note, however, that an external PG call itself does not automatically become exactly-once. External side effects still need separate protection, such as an idempotency key.
+Note, however, that an external payment gateway (PG) call itself does not automatically become exactly-once. External side effects still need separate protection, such as an idempotency key.
 
 ## The Intuitive Difference Between Temporal / DBOS / Batch
 
@@ -137,7 +137,7 @@ The key is to push each distributed-systems invariant down into DB primitives as
 - lease + sweeper: reclaiming executions from dead workers
 - persisted wake_at: durable sleep / human approval
 
-Note, however, that checkpoints not being duplicated and external side effects not being duplicated are separate matters. PG calls and external HTTP writes still need an idempotency contract.
+Note, however, that checkpoints not being duplicated and external side effects not being duplicated are separate matters. Payment gateway (PG) calls and external HTTP writes still need an idempotency contract.
 
 Also, if there are many polling workers, connection pressure can arise, and if queue table churn is large, dead tuple/autovacuum problems can occur. If sub-millisecond dispatch is needed across thousands of workers, a separate durable engine may be more suitable.
 
