@@ -9,33 +9,33 @@ date: "2026-11-18T09:24:42+09:00"
 - Added: 2026-11-18
 - Source month: 2026-11
 
-## 한 줄 요약
+## Summary
 
-Technical debt는 항상 나쁜 설계의 결과가 아니라, **software를 실제로 사용하며 새로 배운 것과 과거 코드가 표현하는 이해 사이의 차이**에서 생길 수 있다.
+Technical debt is not always the result of bad design; it can arise from **the difference between what has newly been learned by actually using the software and the understanding expressed by the existing code**.
 
-## 왜 중요한가
+## Why It Matters
 
-처음 구현할 때는 현재 정보 안에서 합리적인 설계를 했더라도 production traffic, user behavior, 운영 장애, 새로운 요구를 경험하면서 domain 이해가 바뀐다.
+Even if a design was reasonable given the information available at the time of the initial implementation, understanding of the domain changes through experience with production traffic, user behavior, operational incidents, and new requirements.
 
-그런데 code와 architecture가 예전 이해를 계속 유지하면 gap이 생긴다.
+But if the code and architecture keep preserving the old understanding, a gap emerges.
 
 ~~~text
-과거의 이해
+past understanding
    ↓
 implementation
    ↓
 production / user feedback
    ↓
-새로운 이해
+new understanding
 
-새로운 이해 != 현재 implementation
+new understanding != current implementation
               ↓
           technical debt
 ~~~
 
-따라서 모든 debt를 "예전에 대충 만든 코드"라고 해석하면 왜 생겼는지 잘못 진단할 수 있다.
+Interpreting all debt as "code that was thrown together in the past" can therefore lead to a misdiagnosis of why it arose.
 
-## 핵심 개념
+## Core Concepts
 
 - technical debt
 - learning by doing
@@ -46,68 +46,64 @@ production / user feedback
 - AI-generated code
 - code comprehension
 
-## 내가 이해한 예
+## Example
 
-초기에는:
+Initially, the design was based on the judgment that:
 
 ~~~text
-하나의 payment status면 충분하다
+a single payment status is enough
 ~~~
 
-고 판단해 설계했다.
-
-운영하면서:
+If operating the system teaches that:
 
 ~~~text
 transport failure
 != provider failure
 != business failure
 
-UNKNOWN / RETRY_PENDING / MANUAL_REVIEW가 필요
+UNKNOWN / RETRY_PENDING / MANUAL_REVIEW are needed
 ~~~
 
-하다는 사실을 배웠다면 기존 단순 status 모델은 당시에는 합리적이었더라도 지금은 debt가 된다.
+then the existing simple status model becomes debt, even if it was reasonable at the time.
 
-중요한 것은 누가 잘못했는지를 찾는 것이 아니라 **새로 배운 사실을 software model에 반영하는 것**이다.
+What matters is not finding who was at fault, but **reflecting the newly learned facts in the software model**.
 
-## AI가 debt를 키울 수 있는 이유
+## Why AI Can Increase Debt
 
-AI coding으로 implementation throughput이 shared understanding 형성 속도보다 빨라지면:
+If AI coding makes implementation throughput faster than the rate at which shared understanding forms:
 
 ~~~text
 code production ↑↑
 team comprehension ↑
         ↓
-gap 확대
+gap widens
 ~~~
 
-가 될 수 있다.
+This is especially true when code accumulates quickly without people sufficiently reading the reasoning and trade-offs; hidden assumptions then have to be rediscovered at the point of a future change.
 
-특히 사람이 reasoning과 trade-off를 충분히 읽지 않은 상태에서 code만 빠르게 축적되면 미래 변경 시점에 hidden assumption을 다시 발굴해야 한다.
+Technical debt in the AI era therefore includes not only code quality, but also the following.
 
-따라서 AI 시대의 technical debt에는 code quality뿐 아니라 다음도 포함된다.
+- not knowing why this structure was chosen
+- not knowing which invariants must be preserved
+- having no decision history
+- weak code ownership/understanding
 
-- 왜 이 구조를 택했는지 모름
-- 어떤 invariant를 보존해야 하는지 모름
-- decision history가 없음
-- code ownership/understanding이 약함
+## Confusing Points
 
-## 헷갈리는 점
+- How can learning-driven debt be distinguished from a simple quality defect?
+- When new understanding emerges, when is it worth paying the cost of changing the architecture?
+- Do decision records reduce the occurrence of debt itself, or only the cost of repaying it?
 
-- learning-driven debt와 단순 품질 결함을 어떻게 구분할 것인가?
-- 새로운 이해가 생겼다고 언제 architecture 변경 비용을 지불할 것인가?
-- decision record가 debt 발생 자체를 줄이는지, 단지 상환 비용만 줄이는지?
+## Recall
 
-## 다시 떠올리기
+Q. Is technical debt always poorly built code?  
+A. No. It may have been reasonable in the past, but new learning can make the current model outdated.
 
-Q. Technical debt는 항상 잘못 만든 코드인가?  
-A. 아니다. 과거에는 합리적이었지만 새로운 학습으로 현재 모델이 낡아질 수도 있다.
+Q. What does it mean to repay debt?  
+A. Reflecting newly acquired domain/operational knowledge back into the software model and architecture.
 
-Q. Debt를 갚는다는 것은 무엇인가?  
-A. 새롭게 얻은 domain/operational knowledge를 software model과 architecture에 다시 반영하는 것이다.
-
-Q. AI coding이 왜 debt를 증가시킬 수 있는가?  
-A. implementation 속도가 팀의 이해와 ownership 형성 속도보다 빨라질 수 있기 때문이다.
+Q. Why can AI coding increase debt?  
+A. Because the speed of implementation can outpace the rate at which the team forms understanding and ownership.
 
 ## Related
 

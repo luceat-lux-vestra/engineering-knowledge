@@ -9,17 +9,17 @@ date: "2026-11-18T03:58:00+09:00"
 - Added: 2026-11-18
 - Source month: 2026-09~11
 
-## 한 줄 요약
+## Summary
 
-Queue나 streaming pipeline의 backlog는 **몇 건 밀렸는가(depth)**와 **가장 오래된 미처리 데이터가 얼마나 오래됐는가(age)**를 따로 봐야 한다.
+The backlog of a queue or streaming pipeline should be viewed separately in terms of **how many items are backed up (depth)** and **how old the oldest unprocessed data is (age)**.
 
-## 왜 중요한가
+## Why It Matters
 
-Kafka consumer lag처럼 "미처리 record 수"만 보면 실제 사용자가 느끼는 데이터 freshness를 오판할 수 있다.
+Looking only at the "number of unprocessed records," as with Kafka consumer lag, can lead to misjudging the data freshness users actually experience.
 
-같은 100,000건 backlog라도 producer rate가 초당 백만 건이면 매우 짧은 지연일 수 있고, 100건뿐이어도 분당 한 건 들어오는 시스템이면 수십 분 이상 오래된 데이터일 수 있다.
+The same backlog of 100,000 records may be a very short delay if the producer rate is a million per second, while even just 100 records can be data tens of minutes old or more in a system where one arrives per minute.
 
-## 핵심 개념
+## Core Concepts
 
 - backlog depth
 - queue age
@@ -29,14 +29,14 @@ Kafka consumer lag처럼 "미처리 record 수"만 보면 실제 사용자가 �
 - checkpoint
 - oldest unprocessed message
 
-## 내가 이해한 예
+## Example
 
 ~~~text
 Case A
 lag = 100,000 records
 producer = 1,000,000 msg/s
 
-→ 약 0.1초 분량
+→ about 0.1 seconds' worth
 ~~~
 
 ~~~text
@@ -44,60 +44,58 @@ Case B
 lag = 100 records
 producer = 1 msg/min
 
-→ 약 100분 분량
+→ about 100 minutes' worth
 ~~~
 
-record count만 보면 A가 훨씬 심각해 보이지만 실제 freshness는 B가 더 나쁘다.
+By record count alone, A looks far more serious, but actual freshness is worse in B.
 
-그래서 운영 관점에서는 다음 둘을 같이 본다.
+From an operations perspective, then, look at both together.
 
 ~~~text
-depth = 미처리 record 수
-age   = 가장 오래된 미처리 record가 기다린 시간
+depth = number of unprocessed records
+age   = time the oldest unprocessed record has waited
 ~~~
 
-## Hudi 사례
+## The Hudi Case
 
-Hudi pipeline은 성공적으로 commit한 Kafka offset을 checkpoint로 저장한다.
+A Hudi pipeline stores the successfully committed Kafka offset as a checkpoint.
 
-이를 이용해:
+Using this, you can compute:
 
 ~~~text
 latest committed checkpoint
         ↓
-Kafka partition의 next unread offset으로 seek
+seek to the next unread offset in the Kafka partition
         ↓
-record timestamp 조회
+look up the record timestamp
         ↓
 now - timestamp
         ↓
 time in queue
 ~~~
 
-를 계산할 수 있다.
+This pattern is not limited to Hudi. If a processing system can know its "last confirmed position," the age of the oldest pending data can be observed separately.
 
-이 패턴은 Hudi에만 국한되지 않는다. 처리 시스템이 "마지막으로 확정된 위치"를 알 수 있다면 oldest pending data의 age를 별도 관측할 수 있다.
+## Zero Lag Is Not a Recovery Verdict
 
-## Zero lag는 recovery verdict가 아니다
+Backlog depth and age returning to 0 is **a signal that position movement has finished**, not evidence that business state has converged to normal.
 
-Backlog depth와 age가 0으로 돌아왔다는 것은 **position movement가 끝났다는 신호**이지, business state가 정상으로 수렴했다는 증거는 아니다.
-
-예를 들어 Kafka recovery에서:
+For example, in Kafka recovery:
 
 ~~~text
 consumer lag = 0
 error rate = normal
 ~~~
 
-이어도 다음은 남아 있을 수 있다.
+Even then, the following may remain.
 
-- 중복 side effect
-- 일부 record의 silent skip
+- duplicate side effects
+- silent skips of some records
 - DLQ / quarantine
 - projection drift
-- source-of-truth와 downstream state 불일치
+- inconsistency between the source of truth and downstream state
 
-따라서 recovery run은 "몇 건 처리했는가"보다 terminal outcome을 account해야 한다.
+A recovery run should therefore account for terminal outcomes rather than "how many were processed."
 
 ~~~text
 expected
@@ -110,9 +108,9 @@ APPLIED
 + QUARANTINED
 ~~~
 
-retry 중인 record는 아직 terminal이 아니다.
+A record still being retried is not yet terminal.
 
-마지막에는 source-of-truth와 reconciliation을 수행해 명시적인 recovery verdict를 내려야 한다.
+At the end, reconciliation against the source of truth must be performed and an explicit recovery verdict issued.
 
 ~~~text
 movement complete
@@ -124,13 +122,13 @@ reconciliation
 CLEAR / FAILED
 ~~~
 
-핵심은 **progress metric과 correctness verdict를 분리**하는 것이다.
+The key is to **separate the progress metric from the correctness verdict**.
 
-## Queue age보다 더 상위에는 user-visible latency가 있다
+## Above Queue Age Sits User-Visible Latency
 
-Queue depth와 oldest-message age가 좋아도 사용자가 체감하는 전체 작업시간은 느릴 수 있다.
+Even if queue depth and oldest-message age look good, the overall task time users experience can be slow.
 
-Async pipeline은 보통:
+An async pipeline usually consists of several stages:
 
 ~~~text
 request
@@ -146,29 +144,27 @@ downstream call
 completion
 ~~~
 
-처럼 여러 구간으로 구성된다.
-
-따라서 관측 계층을 다음처럼 구분할 수 있다.
+The observation layers can therefore be distinguished as follows.
 
 ~~~text
 depth
-= 몇 건 밀렸는가
+= how many items are backed up
 
 age
-= 가장 오래된 미처리 작업이 얼마나 기다렸는가
+= how long the oldest unprocessed task has waited
 
 end-to-end latency
-= 사용자가 요청한 뒤 business completion까지 얼마나 걸렸는가
+= how long from the user's request to business completion
 
 recovery verdict
-= 최종 business state가 실제로 정상으로 수렴했는가
+= whether the final business state actually converged to normal
 ~~~
 
-OpenTelemetry trace context를 queue message와 함께 전달하면 enqueue 이전부터 worker/downstream completion까지 하나의 trace로 연결할 수 있다.
+If OpenTelemetry trace context is passed along with the queue message, everything from before enqueue through worker/downstream completion can be linked into a single trace.
 
-이때 SLO는 queue size보다 실제 사용자 대기시간의 latency distribution을 기준으로 잡는 편이 더 직접적일 수 있다.
+In that case, basing the SLO on the latency distribution of actual user wait time rather than queue size may be more direct.
 
-즉 이 문서의 계층은:
+In short, the hierarchy in this note is:
 
 ~~~text
 depth
@@ -177,24 +173,22 @@ depth
 != correctness / recovery verdict
 ~~~
 
-다.
+## Confusing Points
 
-## 헷갈리는 점
+- With multiple partitions, should we look only at max age, or at percentiles too?
+- Which should be the SLA basis: the producer timestamp or the broker arrival timestamp?
+- How should freshness be defined when there is no backlog?
 
-- 여러 partition이 있을 때 max age만 볼지 percentile도 볼지?
-- producer timestamp와 broker arrival timestamp 중 무엇을 SLA 기준으로 써야 하는가?
-- backlog가 없을 때 freshness를 어떻게 정의하는가?
+## Recall
 
-## 다시 떠올리기
+Q. What does Kafka offset lag tell us?  
+A. It shows how many records behind the consumer is.
 
-Q. Kafka offset lag는 무엇을 말해주는가?  
-A. consumer가 몇 record 뒤처졌는지를 보여준다.
+Q. Can freshness be known from offset lag alone?  
+A. No. Without knowing the producer rate and message age, you cannot know how old the data actually is.
 
-Q. Offset lag만으로 freshness를 알 수 있는가?  
-A. 아니다. producer rate와 message age를 모르면 데이터가 실제로 얼마나 오래됐는지 알 수 없다.
-
-Q. 일반화하면 어떤 운영 원칙인가?  
-A. queue depth와 oldest message age를 별도 지표로 보라는 것이다.
+Q. Generalized, what is the operational principle?  
+A. Treat queue depth and oldest message age as separate metrics.
 
 ## Related
 

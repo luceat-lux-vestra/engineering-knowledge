@@ -9,19 +9,19 @@ date: "2026-11-18T09:24:34+09:00"
 - Added: 2026-11-18
 - Source month: 2026-11
 
-## 한 줄 요약
+## Summary
 
-LLM reliability layer는 답을 실제로 더 많이 맞히게 만드는 것과 **틀릴 가능성이 높은 답을 걸러내는 것**을 구분해서 평가해야 하며, accuracy만 보면 과도한 abstention을 좋은 시스템으로 오해할 수 있다.
+An LLM reliability layer should be evaluated by distinguishing between actually getting more answers right and **filtering out answers that are likely to be wrong**; looking only at accuracy can make excessive abstention look like a good system.
 
-## 왜 중요한가
+## Why It Matters
 
-검증 단계를 추가하면 흔히 최종 출력의 accuracy가 올라간다.
+Adding a verification step often raises the accuracy of the final output.
 
-하지만 검증기가 답을 고치는 대신 많은 요청을 거절하거나 보류해서 accuracy가 올라간 것이라면, 실제 사용자가 얻은 정답 수는 오히려 적을 수 있다.
+But if accuracy rose because the verifier rejected or withheld many requests instead of fixing answers, the actual number of correct answers users receive may be smaller.
 
-따라서 reliability system에서는 accuracy뿐 아니라 **yield**를 같이 봐야 한다.
+A reliability system should therefore look at **yield** alongside accuracy.
 
-## 핵심 개념
+## Core Concepts
 
 - accuracy
 - yield
@@ -34,12 +34,12 @@ LLM reliability layer는 답을 실제로 더 많이 맞히게 만드는 것과 
 - correlated failure
 - independent evidence
 
-## 내가 이해한 예
+## Example
 
-검증 전:
+Before verification:
 
 ~~~text
-100개 입력
+100 inputs
 30 correct
 70 incorrect
 
@@ -47,72 +47,70 @@ accuracy = 30%
 yield    = 30%
 ~~~
 
-검증 후 10개만 답하도록 만들었다고 하자.
+Suppose that after verification, only 10 answers are produced.
 
 ~~~text
-10개 출력
+10 outputs
 8 correct
 2 incorrect
-90개 abstain
+90 abstain
 ~~~
 
-출력 accuracy는:
+The output accuracy is:
 
 ~~~text
 8 / 10 = 80%
 ~~~
 
-로 크게 좋아졌다.
+a large improvement.
 
-하지만 전체 입력 기준 실제 정답 산출량은:
+But the actual yield of correct answers relative to all inputs is only:
 
 ~~~text
 8 / 100 = 8%
 ~~~
 
-뿐이다.
+In other words, it is necessary to distinguish whether the reliability layer **generated** better answers or **rejected** risky ones.
 
-즉 reliability layer가 더 좋은 답을 **생성**한 것인지, 위험한 답을 **거부**한 것인지 분리해서 봐야 한다.
+## Distinguishing the Roles of Verification Layers
 
-## Verification layer의 역할을 구분한다
+The typical layers play different roles.
 
-대표적인 층은 서로 다른 역할을 한다.
+- deterministic check: strongly reject clear contract violations
+- self-correction: the same model reviews its own answer again
+- voting: use agreement among multiple samples
+- second-model judge: evaluation by a separate model
+- human review: expensive, but can provide a different evidence channel
 
-- deterministic check: 명백한 contract violation을 강하게 reject
-- self-correction: 같은 모델이 자신의 답을 다시 검토
-- voting: 여러 sample의 agreement 이용
-- second-model judge: 별도 model의 평가
-- human review: 비용이 높지만 다른 evidence channel 제공 가능
+The important point is that the number of reviewers is not the same as the number of pieces of independent evidence.
 
-중요한 점은 reviewer 수와 independent evidence 수가 같지 않다는 것이다.
+If they share the same model family, prompt, context, and training lineage, multiple reviewers can repeat the same error.
 
-같은 model family, prompt, context, training lineage를 공유하면 여러 reviewer가 같은 오류를 반복할 수 있다.
+## Good Evaluation Questions
 
-## 좋은 평가 질문
+- What is the output accuracy?
+- How many correct answers were actually provided out of all inputs?
+- What is the abstention rate?
+- What are the false acceptance and false rejection rates, respectively?
+- Did the verification step actually fix errors, or merely reduce output?
+- Did the reviewers use evidence independent of one another?
 
-- output accuracy는 얼마인가?
-- 전체 입력 중 correct answer를 실제로 몇 개 제공했는가?
-- abstention rate는 얼마인가?
-- false acceptance와 false rejection은 각각 얼마인가?
-- 검증 단계가 실제 오류를 고쳤는가, 단지 output을 줄였는가?
-- reviewer들이 서로 독립적인 evidence를 사용했는가?
+## Confusing Points
 
-## 헷갈리는 점
+- Which business KPI should yield be connected to in a production task?
+- How should the threshold be set when the cost of abstention and the cost of a wrong answer differ greatly?
+- How is end-to-end yield calculated when human escalation is included?
 
-- production task에서 yield를 어떤 business KPI와 연결할 것인가?
-- abstention 비용과 wrong-answer 비용이 매우 다른 경우 threshold를 어떻게 정할 것인가?
-- human escalation을 포함하면 end-to-end yield를 어떻게 계산하는가?
+## Recall
 
-## 다시 떠올리기
+Q. If accuracy rises, has reliability necessarily improved?  
+A. No. Rejecting many inputs can also raise the accuracy of the answers that are output.
 
-Q. Accuracy가 높아지면 reliability가 반드시 좋아진 것인가?  
-A. 아니다. 많은 입력을 거부해도 출력된 답의 accuracy는 높아질 수 있다.
+Q. What does yield look at?  
+A. The proportion of all inputs for which a correct result was actually provided.
 
-Q. Yield는 무엇을 보는가?  
-A. 전체 입력 중 실제로 correct result를 제공한 비율을 본다.
-
-Q. 여러 LLM reviewer가 동의하면 독립적인 검증인가?  
-A. 아니다. model/context/failure mode가 correlated할 수 있으므로 독립성을 별도로 검증해야 한다.
+Q. If multiple LLM reviewers agree, is that independent verification?  
+A. No. Their model/context/failure modes can be correlated, so independence must be verified separately.
 
 ## Related
 

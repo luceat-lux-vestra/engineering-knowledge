@@ -9,24 +9,24 @@ date: "2026-11-18T06:42:01+09:00"
 - Added: 2026-11-18
 - Source month: 2026-10
 
-## 한 줄 요약
+## Summary
 
-Structured Concurrency는 여러 concurrent child task를 **하나의 수명주기를 가진 작업 단위**로 묶어, 성공·실패·취소·종료 관계를 구조적으로 보장하는 동시성 모델이다.
+Structured Concurrency is a concurrency model that groups multiple concurrent child tasks into **a unit of work with a single lifecycle**, structurally guaranteeing the relationships among success, failure, cancellation, and termination.
 
-## 왜 중요한가
+## Why It Matters
 
-전통적인 Future/Executor 기반 코드는 child task를 시작한 뒤 parent scope와 별개로 살아남게 만들기 쉽다.
+Traditional Future/Executor-based code easily allows a child task, once started, to outlive its parent scope.
 
-그 결과 다음 문제가 생길 수 있다.
+That can lead to the following problems.
 
-- 하나의 child가 실패했는데 나머지는 계속 실행된다.
-- parent가 이미 끝났는데 background task가 남는다.
-- 실패 전파와 cancel 정책이 코드 곳곳에 흩어진다.
-- 어떤 task가 누구의 lifetime에 속하는지 불명확하다.
+- One child fails, but the rest keep running.
+- The parent has already finished, but a background task remains.
+- Failure propagation and cancellation policies are scattered throughout the code.
+- It is unclear which lifetime each task belongs to.
 
-Structured Concurrency는 이런 관계를 lexical scope 안에 넣는다.
+Structured Concurrency brings these relationships inside a lexical scope.
 
-## 핵심 개념
+## Core Concepts
 
 - task scope
 - parent / child lifetime
@@ -37,7 +37,7 @@ Structured Concurrency는 이런 관계를 lexical scope 안에 넣는다.
 - structured cleanup
 - fail-fast
 
-## 내가 이해한 예
+## Example
 
 ~~~text
 request
@@ -46,28 +46,28 @@ request
  └─ fetch permission
 ~~~
 
-세 작업이 모두 request 하나를 완성하기 위한 child라면 다음 invariant가 자연스럽다.
+If all three tasks are children completing a single request, the following invariants are natural.
 
 ~~~text
-하나 실패
-→ 나머지 cancel
-→ parent 실패
+one fails
+→ cancel the rest
+→ parent fails
 
-parent scope 종료
-→ unfinished child가 남지 않음
+parent scope ends
+→ no unfinished child remains
 ~~~
 
-기존 방식에서는 이 정책을 Future마다 수동으로 구현하기 쉽고 누락도 쉽다.
+With the existing approach, this policy has to be implemented manually for each Future, and it is easy to miss something.
 
-Structured Concurrency에서는 task tree 자체가 ownership을 표현한다.
+In Structured Concurrency, the task tree itself expresses ownership.
 
-## Virtual Threads와의 관계
+## Relationship to Virtual Threads
 
-Virtual Thread는 blocking task를 싸게 실행하게 한다.
+Virtual Threads make it cheap to run blocking tasks.
 
-Structured Concurrency는 그 task 여러 개를 **어떻게 묶고, 기다리고, 취소하고, 실패를 전파할지**를 다룬다.
+Structured Concurrency deals with **how to group, wait for, and cancel multiple such tasks, and how to propagate failure**.
 
-따라서 둘은 대체 관계가 아니다.
+The two are therefore not substitutes for each other.
 
 ~~~text
 Virtual Thread
@@ -77,28 +77,28 @@ Structured Concurrency
 = concurrency lifetime / failure structure
 ~~~
 
-## 현재 Java 상태
+## Current State in Java
 
-JEP 543은 Structured Concurrency를 JDK 28에 final API로 통합했다.
+JEP 543 integrated Structured Concurrency into JDK 28 as a final API.
 
-JDK 28 GA는 2027년 3월 예정이므로, 2026-11 현재 production baseline에 바로 쓸 수 있는 일반 GA 기능이라는 뜻은 아니다.
+JDK 28 GA is scheduled for March 2027, so as of 2026-11, this does not mean it is a generally available feature that can be used immediately on a production baseline.
 
-## 헷갈리는 점
+## Confusing Points
 
-- timeout policy를 task tree 전체와 개별 child 중 어디에 둘 것인가?
-- partial success를 허용하는 fan-out 작업은 어떤 Joiner policy가 적합한가?
-- request scope 밖의 long-running background task는 structured concurrency와 어떻게 경계를 나누는가?
+- Should the timeout policy live on the whole task tree or on individual children?
+- Which Joiner policy is suitable for fan-out work that allows partial success?
+- How should the boundary be drawn between structured concurrency and long-running background tasks outside the request scope?
 
-## 다시 떠올리기
+## Recall
 
-Q. Structured Concurrency가 해결하려는 핵심 문제는?  
-A. concurrent task의 lifetime과 failure 관계를 parent-child 구조로 명시하는 것이다.
+Q. What core problem does Structured Concurrency aim to solve?  
+A. Making the lifetime and failure relationships of concurrent tasks explicit through a parent-child structure.
 
-Q. Virtual Thread와 같은 개념인가?  
-A. 아니다. Virtual Thread는 실행 비용, Structured Concurrency는 task 구조와 lifecycle을 다룬다.
+Q. Is it the same concept as Virtual Threads?  
+A. No. Virtual Threads deal with execution cost; Structured Concurrency deals with task structure and lifecycle.
 
-Q. parent scope가 끝났는데 child가 계속 살아있는 상황을 왜 피하려는가?  
-A. ownership과 cleanup이 불명확해지고 failure/cancellation 누수가 생기기 때문이다.
+Q. Why avoid a situation where the parent scope has ended but a child is still alive?  
+A. Ownership and cleanup become unclear, and failure/cancellation can leak.
 
 ## Related
 
