@@ -4,7 +4,7 @@
 # weekly as advisory only; 403/429 (bot protection / rate limiting) are
 # accepted as non-fatal.
 accept = ["200..=299", "403", "429"]
-include_fragments = true
+include_fragments = "anchor-only"
 max_concurrency = 16
 max_retries = 2
 retry_wait_time = 3
