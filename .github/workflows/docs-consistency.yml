@@ -32,17 +32,17 @@ jobs:
 
       - name: Spell check (typos, advisory)
         continue-on-error: true
-        uses: crate-ci/typos@v1.48.0
+        uses: crate-ci/typos@dbe52f72499cd4ab666928e4d14ecfa9ddbb6852 # v1.48.0
 
       - name: Markdown structure (markdownlint-cli2, advisory)
         continue-on-error: true
-        uses: DavidAnson/markdownlint-cli2-action@v24
+        uses: DavidAnson/markdownlint-cli2-action@28a7e8bdb81fd8ad675883de92c758ab78e0ce10 # v24
         with:
           globs: "**/*.md"
 
       - name: Internal links (lychee offline, advisory during pilot)
         continue-on-error: true
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         with:
           args: --config lychee.toml --offline --no-progress './**/*.md'
           fail: true
@@ -63,7 +63,7 @@ jobs:
           persist-credentials: false
 
       - name: External links (lychee, advisory)
-        uses: lycheeverse/lychee-action@v2
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
         with:
           args: --config lychee.toml --no-progress './**/*.md'
           fail: false
