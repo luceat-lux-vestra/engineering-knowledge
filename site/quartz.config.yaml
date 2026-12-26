@@ -5,7 +5,9 @@ configuration:
   enableSPA: true
   enablePopovers: true
   prefetch: viewport
-  analytics: null
+  analytics:
+    provider: google
+    tagId: G-J5SPBMHNPQ
   locale: en-US
   baseUrl: ek.ox0.uk
   ignorePatterns:
