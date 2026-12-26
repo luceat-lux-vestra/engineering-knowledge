@@ -1,0 +1,12 @@
+# Quality step 1 (advisory pilot): link checking with lychee.
+# Internal/relative links run on pull requests (offline) and are the
+# required-intent check once the advisory period ends. External links run
+# weekly as advisory only; 403/429 (bot protection / rate limiting) are
+# accepted as non-fatal.
+accept = ["200..=299", "403", "429"]
+include_fragments = "anchor-only"
+max_concurrency = 16
+max_retries = 2
+retry_wait_time = 3
+timeout = 20
+exclude_path = [".quartz-src"]
