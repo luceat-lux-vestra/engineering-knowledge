@@ -14,14 +14,14 @@ Green CI on an agent-written PR proves code and tests agree; it does not prove e
 
 ## Why It Matters
 
-When the same agent writes the change and its tests, both inherit the same assumptions. The test suite then verifies internal consistency, not correctness against the world: state that must survive forever, path syntax that is not literal, a side effect that was quietly load-bearing. Human reviewers catch these precisely because they hold context the diff does not contain. As agent PR volume grows, review effort should move from re-checking what tests already prove to hunting the assumptions code and tests share.
+When the same agent writes the change and its tests, both inherit the same assumptions. The test suite then verifies internal consistency, not correctness against the world: state that must survive forever, path syntax that is not literal, a side effect that was quietly load-bearing. Human reviewers catch these precisely because they hold context the diff does not contain. As agent PR volume grows, [verification becomes the bottleneck](../concepts/agent-context-engineering.md) and review effort should move from re-checking what tests already prove to hunting the assumptions code and tests share.
 
 ## Core Concepts
 
 - **Shared assumption** — a belief encoded in both implementation and tests, so no test can falsify it. Examples: old files are disposable; paths are boring literal strings; burning a token is waste rather than rate limiting.
 - **Invariant outside the diff** — the real contract often lives in dependents, data lifetime, protocol semantics, or abuse resistance, none of which appear in the changed lines.
 - **Hostile inputs** — inputs chosen to break the assumption, not to exercise the happy path: metacharacters, boundary lifetimes, replay, concurrency, partial failure.
-- **Guard-breaking** — deliberately disabling a protective check to confirm a test actually fails; a guard no test can break is decoration. This is the manual form of mutation testing.
+- **Guard-breaking** — deliberately disabling a protective check to confirm a test actually fails; a guard no test can break is unproven — either decoration or untested protection. This is the manual form of mutation testing.
 - **Protective side effect** — behavior that looks like inefficiency or waste but enforces a limit, an audit trail, or a safety property. Removing it is a behavior change, not a cleanup.
 
 ## Situation Forms
@@ -37,7 +37,7 @@ When the same agent writes the change and its tests, both inherit the same assum
 1. State the invariant in one sentence, from outside the diff: what must remain true for dependents, data, or adversaries?
 2. Grep dependents and callers of the changed behavior, including non-code dependents (data files, protocols, operators).
 3. List assumptions shared by code and tests; for each, design one hostile input or lifetime case that would falsify it.
-4. Break each guard on purpose once; confirm a test fails. If none fails, add the test or remove the guard deliberately.
+4. Break each guard on purpose once; confirm a test fails. If none fails, the result is inconclusive: add the missing test, and remove the guard only with independent evidence its protection is unnecessary.
 5. Ask what the old behavior protects before removing any side effect; treat "waste" as a hypothesis, not a finding.
 6. Read the whole review, including bot findings refuted earlier; shared-assumption bugs often surface as a dismissed comment.
 
