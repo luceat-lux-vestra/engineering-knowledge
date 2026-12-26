@@ -1,0 +1,14 @@
+# Quality step 1 (advisory pilot): structural Markdown checks only.
+# Style rules, including MD013 (line length), stay disabled.
+config:
+  default: false
+  MD001: true # heading-increment
+  MD025: true # single-title
+  MD040: true # fenced-code-language
+  MD051: true # link-fragments
+  MD013: false # line-length (explicitly off)
+globs:
+  - "**/*.md"
+ignores:
+  - ".quartz-src/**"
+  - "node_modules/**"

@@ -1,0 +1,8 @@
+# Quality step 1 (advisory pilot): spell checking with typos.
+# Add extend-words entries only for verified false positives from actual
+# findings, with a short reason. Do not pre-seed a dictionary here.
+[files]
+extend-exclude = [".quartz-src/**"]
+
+[default.extend-words]
+# (none yet)
