@@ -69,7 +69,7 @@ Q. An agent PR is green, well covered, and bot-approved. What is the highest-val
 A. What assumption do the code and tests share, and what invariant outside the diff would falsify it? Check dependents, data lifetimes, hostile inputs, and protective side effects.
 
 Q. A guard can be deleted and no test fails. Two possible conclusions?
-A. The guard is dead weight, or the test suite cannot falsify it. Break guards deliberately to distinguish; add the missing test before trusting either conclusion.
+A. Inconclusive: the guard is dead weight, or the test suite cannot falsify it. Repeating the experiment cannot distinguish them. Keep the guard unless independent evidence supports removal; if investigation establishes required protection, add a regression test.
 
 ## Related
 
