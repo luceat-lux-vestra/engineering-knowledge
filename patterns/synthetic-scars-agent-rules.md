@@ -14,7 +14,7 @@ Write agent rules as wound + trap + reflex + review, so the rule carries its rea
 
 ## Why It Matters
 
-Copied `AGENTS.md` / `CLAUDE.md` rules are verdicts without reasoning. A future agent (or human) cannot tell whether the current situation is the one the rule was written for, what exception is legitimate, or when the rule has become obsolete. The result is two failure modes at once: the rule is obeyed superficially where it does not apply (friction, refused useful work), and bypassed where it does apply because it looks arbitrary. A scar format keeps the incident that produced the rule attached to the rule, which is what makes contextual judgment possible. This is the same reason hard-coded restrictions age badly in code and configuration: the value survives, the reason does not.
+Copied `AGENTS.md` / `CLAUDE.md` rules are verdicts without reasoning. A future agent (or human) cannot tell whether the current situation is the one the rule was written for, what exception is legitimate, or when the rule has become obsolete. The result is two failure modes at once: the rule is obeyed superficially where it does not apply (friction, refused useful work), and bypassed where it does apply because it looks arbitrary. A scar format keeps the incident that produced the rule attached to the rule, which is what makes contextual judgment possible. This is the same reason hard-coded restrictions age badly in code and configuration: the value survives, the reason does not — a form of [technical debt as learning debt](../concepts/technical-debt-as-learning-debt.md).
 
 ## Core Concepts
 
@@ -63,7 +63,7 @@ Supporting fields worth recording when known: date added, model/tool generation 
 
 - A scar is not a postmortem. The wound is one or two sentences; the value is trap recognition and the reflex, not the full incident narrative.
 - A scar is not a permission system. It guides judgment; it does not replace authorization, approval cards, or access control. Approval-token style shortcuts around scars are a security smell, not a feature.
-- More scars is not better. Each scar costs context and false-positive risk. A short catalogue of real wounds beats a comprehensive rulebook.
+- More scars is not better. Each scar costs [agent context](../concepts/agent-context-engineering.md) and false-positive risk. A short catalogue of real wounds beats a comprehensive rulebook.
 - Retirement is not failure. A scar retired because the trap stopped occurring, or the model outgrew the weakness, is the system working.
 
 ## Recall
