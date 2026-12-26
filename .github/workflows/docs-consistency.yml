@@ -1,0 +1,69 @@
+name: Docs consistency
+
+on:
+  pull_request:
+  schedule:
+    # Weekly external-link check (advisory): Mondays 03:17 UTC.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "docs-consistency-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  docs-consistency:
+    # Quality step 1 pilot: advisory on PRs (continue-on-error) for the
+    # first two weeks. Promote lychee-internal to required after cleanup
+    # evidence; typos/markdownlint stay advisory until findings are clean.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Spell check (typos, advisory)
+        continue-on-error: true
+        uses: crate-ci/typos@v1.48.0
+
+      - name: Markdown structure (markdownlint-cli2, advisory)
+        continue-on-error: true
+        uses: DavidAnson/markdownlint-cli2-action@v24
+        with:
+          globs: "**/*.md"
+
+      - name: Internal links (lychee offline, advisory during pilot)
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --config lychee.toml --offline --no-progress './**/*.md'
+          fail: true
+
+  lychee-external:
+    # Weekly external-link check, advisory only. 403/429 are accepted in
+    # lychee.toml as non-fatal (bot protection / rate limiting).
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: External links (lychee, advisory)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --config lychee.toml --no-progress './**/*.md'
+          fail: false
