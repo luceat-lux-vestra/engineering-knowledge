@@ -36,7 +36,7 @@ jobs:
 
       - name: Markdown structure (markdownlint-cli2, advisory)
         continue-on-error: true
-        uses: DavidAnson/markdownlint-cli2-action@28a7e8bdb81fd8ad675883de92c758ab78e0ce10 # v24
+        uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24
         with:
           globs: "**/*.md"
 
