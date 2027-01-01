@@ -88,7 +88,7 @@ If they share the same model family, prompt, context, and training lineage, mult
 
 ## Falsify, Don't Confirm
 
-Happy-path example tests confirm: they show the code can produce the expected result for the cases someone imagined. A counterexample-seeking example can falsify instead: a lost payment response, a retry, and two charges break the invariant in a single case. A counterexample falsifies: one case where the invariant breaks is enough to prove the claim wrong, however many examples pass. Verification effort should therefore be aimed at trying to break the invariant, not at accumulating confirmations of it.
+Happy-path example tests confirm: they show the code can produce the expected result for the cases someone imagined. A counterexample falsifies: one case where the invariant breaks — a lost payment response, a retry, and two charges — is enough to prove the claim wrong, however many examples pass. Verification effort should therefore be aimed at trying to break the invariant, not at accumulating confirmations of it.
 
 The shape to attack is usually a partial failure, not a wrong input. A payment provider succeeds, the response is lost, and the client retries: every individual step behaved plausibly, yet the invariant "charged at most once per idempotency key" is exactly what is at risk. Example tests of the happy path and of a clean failure both confirm; interleavings of that kind — a lost response followed by a retry, a repeated idempotency key, a duplicated delivery — are what can falsify it.
 
