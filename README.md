@@ -190,3 +190,15 @@ Existing R2A owners enriched from November evidence:
 - #7 — agent distraction / context signal density
 - #62 — verification accuracy vs yield / correlated reviewers
 - #45 — MCP gateway production governance
+
+## Knowledge set — 2027-01
+
+- [Test the Seam: Values Across Persistence and API Boundaries](patterns/test-the-seam.md)
+- [Cancellation Must Be Propagated, Layer by Layer](patterns/cancellation-propagation.md)
+
+Updated existing notes:
+
+- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — independent evidence by author, method, and oracle
+- [Verification Yield vs Accuracy](concepts/verification-yield-vs-accuracy.md) — falsify, don't confirm
+- [Formal Methods Thinking](concepts/formal-methods-thinking.md) — when to model-check before code exists
+- [Structured Concurrency](concepts/structured-concurrency.md) — cancellation linked to the propagation pattern

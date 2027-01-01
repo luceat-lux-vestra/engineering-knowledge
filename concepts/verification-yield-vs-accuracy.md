@@ -86,6 +86,21 @@ The important point is that the number of reviewers is not the same as the numbe
 
 If they share the same model family, prompt, context, and training lineage, multiple reviewers can repeat the same error.
 
+## Falsify, Don't Confirm
+
+Example tests confirm: they show the code can produce the expected result for the cases someone imagined. A counterexample falsifies: one case where the invariant breaks is enough to prove the claim wrong, however many examples pass. Verification effort should therefore be aimed at trying to break the invariant, not at accumulating confirmations of it.
+
+The shape to attack is usually a partial failure, not a wrong input. A payment provider succeeds, the response is lost, and the client retries: every individual step behaved plausibly, yet the invariant "charged at most once per idempotency key" is exactly what is at risk. Example tests of the happy path and of a clean failure both confirm; only the lost-response interleaving can falsify.
+
+Choose the falsifying tool by the invariant:
+
+- **Property-based testing** — invariants over inputs and operation sequences: round-trips, ordering, idempotency under repetition.
+- **Fuzzing** — invariants over untrusted or malformed input: parsers and decoders must never crash or accept what the format forbids.
+- **Model checking** — invariants over interleavings: retries, crashes, and concurrent actors reaching a forbidden state.
+- **Fault injection** — invariants over partial failure: timeouts after side effects, duplicated delivery, a dependency dying mid-operation.
+
+Rule: every stated invariant gets at least one test designed to falsify it, not only examples that confirm it. The cost caveat is real: property, fuzz, and model-based checks take more setup than examples, and for simple deterministic transformations with a small input space, well-chosen examples plus boundary cases can be sufficient. Spend falsification effort where the invariant is expensive to break in production and hard to enumerate by hand — concurrency, retries, persistence, and money. This is the method half of the independence argument in [Agent PRs and Shared-Assumption Tests](../patterns/agent-pr-shared-assumption-tests.md): a falsifying test written from the same assumption still cannot break it.
+
 ## Good Evaluation Questions
 
 - What is the output accuracy?
@@ -115,6 +130,7 @@ A. No. Their model/context/failure modes can be correlated, so independence must
 ## Related
 
 - [Agent Context Engineering](./agent-context-engineering.md)
+- [Agent PRs and Shared-Assumption Tests](../patterns/agent-pr-shared-assumption-tests.md)
 - Evaluation
 - LLM-as-a-Judge
 - Independent Evidence
@@ -124,3 +140,5 @@ A. No. Their model/context/failure modes can be correlated, so independence must
 
 - InfoQ, *LLM Reliability Layers Under Test: Accuracy, Yield, and the Limits of Verification*  
   https://www.infoq.com/articles/llm-reliability-layers-limits-accuracy/
+- sheraz4194, "The Frog That Lived: Let's learn about falsification", DEV, 2026-10-14.  
+  https://dev.to/sheraz4194/the-frog-that-lived-lets-learn-about-falsification-4l7e
