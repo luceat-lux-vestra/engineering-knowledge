@@ -24,6 +24,18 @@ When the same agent writes the change and its tests, both inherit the same assum
 - **Guard-breaking** — deliberately disabling a protective check to confirm a test actually fails; a guard no test can break is unproven — either decoration or untested protection. This is the manual form of mutation testing.
 - **Protective side effect** — behavior that looks like inefficiency or waste but enforces a limit, an audit trail, or a safety property. Removing it is a behavior change, not a cleanup.
 
+## Independent Evidence: Author, Method, Oracle
+
+Independence is not a count of reviewers or test cases. It has three separate axes, and a check can be independent on one axis while sharing the failure on another:
+
+- **Author independence** — the checker is not the author: a different agent, a different human, or a tool that did not produce the change. A second pass by the same author mostly re-reads the same model of the problem.
+- **Method independence** — the check works differently from the implementation: property-based or fuzz tests instead of example tests, a real database instead of mocks, a hostile input instead of the happy path. A different author using the same method can still miss the same class of bug.
+- **Oracle independence** — what decides pass or fail comes from outside the author's model: a specification, acceptance criteria, a protocol contract, or a dependent's behavior. If the expected result was derived from the implementation, the test can only ratify it.
+
+When the same AI writes the code and its tests from the same misunderstanding, green tests are one opinion stated twice. The suite proves the code matches the tests; neither proves the shared model matches the world.
+
+That changes the human role. Humans are comparatively weak defect detectors over large diffs, but they are the ones who can own the requirements and acceptance criteria — the oracle. Spend human review on whether the right invariant is being checked, and let independent methods check it mechanically and early. See [Test the Seam](test-the-seam.md) for where independent evidence is most often missing, and [Verification Yield vs Accuracy](../concepts/verification-yield-vs-accuracy.md) for why correlated reviewers do not add up to independent evidence.
+
 ## Situation Forms
 
 - **Cleanup / pruning change:** deleting old state, files, or records. Trap: some "old" state is a forever-counter or tombstone whose absence changes trust decisions.
@@ -75,7 +87,10 @@ A. Inconclusive: the guard is dead weight, or the test suite cannot falsify it. 
 
 - [Synthetic Scars for Agent Rules](synthetic-scars-agent-rules.md)
 - [Agent Context Engineering](../concepts/agent-context-engineering.md)
+- [Test the Seam: Values Across Persistence and API Boundaries](test-the-seam.md)
+- [Verification Yield vs Accuracy](../concepts/verification-yield-vs-accuracy.md)
 
 ## Sources
 
 - kidkender, "My agent's PR passed every test. A human still found the bug.", DEV, Dec 2026. https://dev.to/kidkender/my-agents-pr-passed-every-test-a-human-still-found-the-bug-2jom — practitioner report, 9 agent PRs, 3 maintainer-caught bugs despite green CI.
+- cheetah100, "The Epistemology of Quality", DEV, 2026-10-10. https://dev.to/cheetah100/the-epistemology-of-quality-4cmi — independent evidence by author, method, and oracle; human review as ownership of requirements and acceptance criteria.

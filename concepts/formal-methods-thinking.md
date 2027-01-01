@@ -83,6 +83,18 @@ PG callbacks can be duplicated and can arrive out of order.
 
 Without these three lines, it is hard to judge what a "wrong state" is even when looking at the implementation.
 
+## When to Model-Check Before Code Exists
+
+Mental adversarial thinking is cheap, but it samples interleavings; a model checker enumerates them within the model's bounds. Model-checking a design before code exists pays when three conditions hold together:
+
+- **The failure lives in interleavings, not in a single step** — concurrency plus retry plus crash: two actors, a lost response, a restart between steps. These are the cases example tests enumerate worst.
+- **The state space can be kept small** — one protocol, a few actors, a bounded number of retries. If the model needs the whole system to say anything, it will explode before it answers.
+- **A production failure is expensive** — double charge, double write, lost update, two owners. Cheap, easily reversed failures are usually cheaper to catch with tests and monitoring.
+
+The deliverable is not a proof; it is the counterexample trace. A concrete sequence — actor A retries while actor B crashes after the side effect — is something a team can read, turn into a design change, and later turn into a regression test. A model that finds no counterexample within its bounds is evidence about those bounds, not a guarantee about the implementation.
+
+The gate is cost: state explosion, modelling skill, and keeping the model in sync as the design changes. Time-box one small protocol and write the safety and liveness properties first. A run that completes exploration within its declared bounds without a counterexample is bounded evidence; a time-box that expires mid-exploration is inconclusive, not evidence — label it as such rather than treating silence as a pass. If the protocol cannot be isolated, stay with the questions below and with falsifying tests instead; see the falsification section of [Verification Yield vs Accuracy](./verification-yield-vs-accuracy.md) and [Agent PRs and Shared-Assumption Tests](../patterns/agent-pr-shared-assumption-tests.md) for why the checker must not share the author's assumptions.
+
 ## Usable Without Formal Tools
 
 Even without immediately adopting TLA+, Alloy, or a model checker, the following questions alone help.
@@ -116,6 +128,8 @@ A. Yes. The failure/interleaving questions themselves expose design defects earl
 - Idempotency
 - Distributed Systems
 - [Progressive Collapse](./progressive-collapse.md)
+- [Agent PRs and Shared-Assumption Tests](../patterns/agent-pr-shared-assumption-tests.md)
+- [Verification Yield vs Accuracy](./verification-yield-vs-accuracy.md)
 - Recovery Semantics
 
 ## Sources

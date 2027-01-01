@@ -104,7 +104,7 @@ A. Ownership and cleanup become unclear, and failure/cancellation can leak.
 
 - [Virtual Threads](./virtual-threads.md)
 - ScopedValue
-- Cancellation
+- [Cancellation Must Be Propagated, Layer by Layer](../patterns/cancellation-propagation.md)
 - Fail-Fast
 - Fan-Out / Fan-In
 
