@@ -10,17 +10,17 @@ date: "2027-01-01T21:07:00+09:00"
 
 ## Summary
 
-A client disconnect cancels nothing by itself; each layer — handler, downstream call, database query, transaction — stops only if cancellation is explicitly propagated to it.
+A client disconnect guarantees cancellation of nothing beyond, at most, the handler; each further layer — downstream call, database query, transaction — stops only if cancellation is explicitly propagated to it.
 
 ## Why It Matters
 
-When a client aborts a request, the intuitive picture is that the work stops. In practice the server handler often keeps running, the downstream call it made keeps waiting, and the database query keeps holding a connection and locks. The cost is paid by everyone else: pool exhaustion, lock contention, and side effects completing for a caller who is already gone. Cancellation is therefore not a property of the entry point; it is a chain that must be built, and measured, layer by layer. Structured lifetimes help own that chain — see [Structured Concurrency](../concepts/structured-concurrency.md) — but ownership of a task tree does not automatically cancel a socket, a statement, or a transaction underneath it.
+When a client aborts a request, the intuitive picture is that the work stops. Some frameworks do signal cancellation to the handler automatically on disconnect — verify whether yours does, and whether the handler checks — but that signal does not travel further on its own. In practice the downstream call keeps waiting and the database query keeps holding a connection and locks, and where no handler signal exists, the handler keeps running too. The cost is paid by everyone else: pool exhaustion, lock contention, and side effects completing for a caller who is already gone. Cancellation is therefore not a property of the entry point; it is a chain that must be built, and measured, layer by layer. Structured lifetimes help own that chain — see [Structured Concurrency](../concepts/structured-concurrency.md) — but ownership of a task tree does not automatically cancel a socket, a statement, or a transaction underneath it.
 
 ## Core Concepts
 
 - **Cancellation propagation** — passing a cancellation signal across each boundary so that abandoning the outer operation actually stops the inner work.
 - **Layer** — a place where work can outlive its caller: the HTTP client connection, the server handler or thread, a downstream service call, a database query, and the transaction around it.
-- **Silent-ignore trap** — an API accepts a cancellation option that the underlying driver or version does not honour, so the code looks correct and does nothing. In the source case, the Node.js `pg` driver silently ignored a `{signal}` option in the tested version; that behaviour is version-specific and must be re-verified against the version in use, not assumed in either direction.
+- **Silent-ignore trap** — an API accepts a cancellation option that the underlying driver or version does not honour, so the code looks correct and does nothing. In the source case, the Node.js `pg` driver silently ignored a `{signal}` option in the version the author tested; the source does not identify that version, so the observation cannot be mapped to a specific release. That behaviour is version-specific and must be reproduced against the version in use, not assumed in either direction.
 - **Cancelled is not never happened** — cancellation races with completion. Work may have committed before the signal arrived, so rollback and idempotency are still required; cancellation is a resource and latency control, not a correctness mechanism.
 
 ## Situation Forms
@@ -41,7 +41,7 @@ When a client aborts a request, the intuitive picture is that the work stops. In
 
 ## Preconditions to Determine
 
-- Does the server surface client disconnects to the handler, and does the handler check?
+- Does the server surface client disconnects to the handler — automatically, or not at all — and does the handler check?
 - Do downstream clients accept a cancellation signal or deadline, and is one passed?
 - Can the database statement be cancelled from another connection or thread, and who issues that cancel?
 - What are the transaction timeout, statement timeout, and pool wait settings, and which fires first?
@@ -50,7 +50,7 @@ When a client aborts a request, the intuitive picture is that the work stops. In
 ## Cases
 
 - In the source report, aborting a client fetch did not stop the Node.js handler, its downstream work, or the Postgres query; each layer needed explicit propagation, and cancelling the query required a separate mechanism (`pg_cancel_backend`) rather than the ignored driver option.
-- The same shape in a Java stack is a mapping to verify, not a given: `Future.cancel` may only interrupt a thread that cooperates, JDBC `Statement.cancel` is the statement-level mechanism, transaction timeout bounds the whole unit, and pool behaviour decides what a cancelled borrower leaves behind. Each of those must be checked against the framework and driver versions actually deployed.
+- The same shape in a Java stack is a mapping to verify, not a given: `Future.cancel` may only interrupt a thread that cooperates, JDBC `Statement.cancel` is the statement-level mechanism, a transaction timeout marks the transaction for rollback when it expires but does not by itself interrupt blocked application code or bound the whole unit's elapsed time, and pool behaviour decides what a cancelled borrower leaves behind. Relying on a transaction timeout alone can leave work running well past it. Each of those must be checked against the framework and driver versions actually deployed.
 
 ## Confusing Points
 
@@ -73,4 +73,4 @@ A. No. Cancellation races with completion, so the side effect may already have h
 
 ## Sources
 
-- shubhradev, "Aborting a Fetch Doesn't Stop Your Node.js Server. Here's What Does.", DEV, 2026-10-08 (surfaced in the 2026-10-14 digest). https://dev.to/shubhradev/aborting-a-fetch-doesnt-stop-your-nodejs-server-heres-what-does-2fek — measured layer-by-layer cancellation failure, including a driver option silently ignored in the tested version.
+- shubhradev, "Aborting a Fetch Doesn't Stop Your Node.js Server. Here's What Does.", DEV, 2026-10-08 (surfaced in the 2026-10-14 digest). https://dev.to/shubhradev/aborting-a-fetch-doesnt-stop-your-nodejs-server-heres-what-does-2fek — measured layer-by-layer cancellation failure, including a driver option silently ignored in the author's tested version, which the source does not identify.
