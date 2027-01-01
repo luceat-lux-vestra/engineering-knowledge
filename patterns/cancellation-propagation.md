@@ -20,7 +20,7 @@ When a client aborts a request, the intuitive picture is that the work stops. So
 
 - **Cancellation propagation** — passing a cancellation signal across each boundary so that abandoning the outer operation actually stops the inner work.
 - **Layer** — a place where work can outlive its caller: the HTTP client connection, the server handler or thread, a downstream service call, a database query, and the transaction around it.
-- **Silent-ignore trap** — an API accepts a cancellation option that the underlying driver or version does not honour, so the code looks correct and does nothing. In the source case, the Node.js `pg` driver silently ignored a `{signal}` option in the version the author tested; the source does not identify that version, so the observation cannot be mapped to a specific release. That behaviour is version-specific and must be reproduced against the version in use, not assumed in either direction.
+- **Silent-ignore trap** — an API accepts a cancellation option that the underlying driver or version does not honour, so the code looks correct and does nothing. In the source case, the Node.js `pg` driver silently ignored a `{signal}` option in the version the author tested (`pg` 8.23.1, on Node 22.22.2 and 24.21.0 against PostgreSQL 18.4). That behaviour is version-specific and must be reproduced against the version in use, not assumed in either direction.
 - **Cancelled is not never happened** — cancellation races with completion. Work may have committed before the signal arrived, so rollback and idempotency are still required; cancellation is a resource and latency control, not a correctness mechanism.
 
 ## Situation Forms
@@ -73,4 +73,4 @@ A. No. Cancellation races with completion, so the side effect may already have h
 
 ## Sources
 
-- shubhradev, "Aborting a Fetch Doesn't Stop Your Node.js Server. Here's What Does.", DEV, 2026-10-08 (surfaced in the 2026-10-14 digest). https://dev.to/shubhradev/aborting-a-fetch-doesnt-stop-your-nodejs-server-heres-what-does-2fek — measured layer-by-layer cancellation failure, including a driver option silently ignored in the author's tested version, which the source does not identify.
+- shubhradev, "Aborting a Fetch Doesn't Stop Your Node.js Server. Here's What Does.", DEV, 2026-10-06 (surfaced in the 2026-10-14 digest). https://dev.to/shubhradev/aborting-a-fetch-doesnt-stop-your-nodejs-server-heres-what-does-2fek — measured layer-by-layer cancellation failure, including a driver option silently ignored by `pg` 8.23.1 (Node 22.22.2 and 24.21.0, PostgreSQL 18.4).

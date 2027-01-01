@@ -93,4 +93,4 @@ A. Inconclusive: the guard is dead weight, or the test suite cannot falsify it. 
 ## Sources
 
 - kidkender, "My agent's PR passed every test. A human still found the bug.", DEV, Dec 2026. https://dev.to/kidkender/my-agents-pr-passed-every-test-a-human-still-found-the-bug-2jom — practitioner report, 9 agent PRs, 3 maintainer-caught bugs despite green CI.
-- cheetah100, "The Epistemology of Quality", DEV, 2026-10-14. https://dev.to/cheetah100/the-epistemology-of-quality-4cmi — independent evidence by author, method, and oracle; human review as ownership of requirements and acceptance criteria.
+- cheetah100, "The Epistemology of Quality", DEV, 2026-10-10. https://dev.to/cheetah100/the-epistemology-of-quality-4cmi — independent evidence by author, method, and oracle; human review as ownership of requirements and acceptance criteria.

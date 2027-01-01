@@ -49,9 +49,9 @@ Unit tests usually verify logic inside one representation: a DTO in, a DTO out, 
 ## Cases
 
 - A value valid as bytes in application code failed when persisted into a JSON column; unit tests with a mocked repository never performed the encoding that broke.
-- A primary-key collision was treated as the uniqueness rule, while the real rule was uniqueness of a business key across different ids.
+- Two sources applying the same desired state collided on the same primary key: the id assumed one source, while uniqueness meant one row per source and workload.
 - A foreign-key violation reached clients as HTTP 500 instead of a client-correctable response, so a fixable conflict looked like a server fault.
-- A backup could not be restored because its manifest described a different schema head than the restoring code expected.
+- A backup restore would have succeeded against the wrong schema: the manifest pinned an older schema head than the live database, and the restore verified the manifest's claim instead of the actual head.
 
 ## Confusing Points
 
@@ -75,4 +75,4 @@ A. Its translation, by who can act: a caller-correctable conflict as 409, a miss
 
 ## Sources
 
-- debashish_ghosal, "The Bug Lives at the Seam, Not in the Logic", DEV, 2026-10-22. https://dev.to/debashish_ghosal/the-bug-lives-at-the-seam-not-in-the-logic-48j4 — persistence-boundary failure shapes: bytes in JSON, id versus uniqueness, state versus record, foreign-key violation as 500, backup and schema mismatch.
+- debashish_ghosal, "The Bug Lives at the Seam, Not in the Logic", DEV, 2026-10-16. https://dev.to/debashish_ghosal/the-bug-lives-at-the-seam-not-in-the-logic-48j4 — persistence-boundary failure shapes: bytes in JSON, id versus uniqueness, state versus record, foreign-key violation as 500, backup and schema mismatch.
