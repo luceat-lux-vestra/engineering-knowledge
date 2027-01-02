@@ -19,7 +19,7 @@ When an automated system declines a customer, routes a change past human review,
 
 ## Core Concepts
 
-- **Decision manifest** — a structured record created at decision time, per material transaction: input references or hashes, model identity and version, prompt/template version, policy and threshold versions, tool calls and their results, the structured decision, and reason codes drawn from a fixed vocabulary.
+- **Decision manifest** — a structured record created at decision time, per material transaction: an immutable, version-addressed snapshot of the inputs (retrievable for the retention period, under appropriate access controls — a hash or mutable reference alone supports integrity comparison, not reconstruction), model identity and version, prompt/template version, policy and threshold versions, tool calls and their results, the structured decision, and reason codes drawn from a fixed vocabulary.
 - **Sealed / content-addressed** — the manifest is hashed and stored immutably, so later edits are detectable and the exact record can be referenced by its hash from logs, tickets, and audits. Sealing proves the record was not changed after the fact; it does not prove the decision was correct.
 - **Repeatability ≠ correctness ≠ confidence** — same manifest, same decision (repeatability); decision matches the real-world requirement (correctness); stated or scored certainty (confidence). Conflating them lets a stable, confident, wrong system pass review.
 - **Reason codes, not rationales** — reasons recorded as codes from a controlled vocabulary, chosen by the deciding system at decision time, can be counted, audited, and checked against policy. A free-text rationale generated afterwards can only be read.
@@ -30,7 +30,7 @@ When an automated system declines a customer, routes a change past human review,
 
 - **Declined customer:** a credit, eligibility, or access decision is challenged. Trap: the only record is a generated explanation that cites factors the system never evaluated.
 - **Routed past review:** a change merges with zero human reviewers under a routing policy. Trap: nobody can later show which policy version, risk score, and threshold allowed it.
-- **Agent authority grant:** a tool or skill is enabled, or an irreversible action approved. Trap: approval exists as a chat message, unbound to the exact action, inputs, and policy that were approved.
+- **Agent authority grant:** a tool or skill is enabled, or an irreversible action approved (see [An Agent's Tool Registry Is an Authority Surface](agent-tool-authority-surface.md)). Trap: approval exists as a chat message, unbound to the exact action, inputs, and policy that were approved.
 - **Model or prompt upgrade:** behaviour changes after a version bump. Trap: without per-decision version records, affected decisions cannot be enumerated, so impact analysis is guesswork.
 - **Disputed outcome months later:** inputs have since changed in the source system. Trap: re-running today decides a different question; only the sealed manifest preserves the original one.
 
