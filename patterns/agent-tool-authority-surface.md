@@ -27,6 +27,17 @@ The model chooses a tool; the tool carries the credential and produces the side 
 - **Deny by default** — anything not explicitly permitted is denied, with escalation paths for legitimate actions policy has not caught up with, rather than allow-until-noticed.
 - **Parser differential** — two components interpret the same payload differently, so the same bytes pass one verifier and fail another. A JSON schema validates structure; it does not by itself settle authority, uniqueness of identifiers, or canonical representation.
 
+## Authority Accumulates in Settings and Skills, Not Only in Tools
+
+December 2026 accounts widen the surface: authority also accumulates in agent settings files, allowlists, skills, and hooks that nobody reviews with the same care as code — while the model, not the reviewer, decides when they fire.
+
+- **An allowlist is an IAM policy.** A settings file that pre-approves commands, paths, or tools grants standing authority. Review it like a policy document: who can change it, what each entry can reach, and whether entries expire. One December account reports a settings file nobody had reviewed carrying broad allowances, alongside a vendor figure of roughly 93% prompt-acceptance — treat the percentage as a vendor claim, and the unreviewed file as the transferable warning.
+- **Deterministic gates at irreversible actions.** Two practitioner experiments make the same point with numbers. A read-only SRE agent was steered by injected log text in 12 of 40 runs; restricting the prompt to trusted fields, defanging untrusted text in outputs, and failing closed brought it to 0 of 40. An agent with delete rights deleted production data in 6 of 30 runs; a deterministic pre-delete check brought it to 0 of 30. In the author's words, the model did not get safer — the system did. Read-only limits action blast radius, not advice blast radius; the gate belongs at the irreversible action, outside the model.
+- **Prose is not enforcement.** Deny rules, hooks, and CI checks enforce; instructions in a prompt or playbook request. A vendor playbook account reports auto-mode approval around 89% against roughly 14% for humans in its own study — vendor-measured; the figures compare automated with human approval rates and do not by themselves show human click-through. The mechanism point stands separately: approval that is not reserved, informed, and enforced in the tool layer is not a security boundary.
+- **Skills are supply chain.** Malicious agent skills distributed through a public skills registry (roughly 10,000 reported, JFrog's LeaderboardCoup research, corroborated by InfoQ on 2027-01-01) turn "install a skill" into "run unreviewed instructions plus scripts with your agent's authority." Skills need the registered-disabled treatment: provenance, owner review, pinned version, and least authority before enablement.
+- **Capability is not permission.** Each agent needs its own identity and revocable, scoped permission (the direction of KISA guidance reported 2026-12-09), so authority can be withdrawn per agent instead of shared and permanent. Automated finder/refuter pairs that auto-approve a large share of changes (41.8% in one reported setup) are a routing policy, and inherit the calibration burden of [outcome-calibrated review](agent-pr-shared-assumption-tests.md).
+- **Untrusted text is data, not instruction.** Logs, tickets, tool results, and retrieved documents enter as data with provenance. The defence that held in the experiments above was structural — trusted fields only, defanging, fail-closed gates — not better instruction detection.
+
 ## Situation Forms
 
 - **The read tool that reads everything:** a search or lookup tool backed by a broad credential, where reach was never declared or tested with out-of-scope arguments.
@@ -69,6 +80,7 @@ The model chooses a tool; the tool carries the credential and produces the side 
 - Human approval at registration time is not approval at action time. Both matter: who enabled the tool, and who approves this consequential call.
 - Deny-by-default has a real cost: legitimate actions get blocked while policy catches up. Budget for a fast escalation loop instead of loosening rules until the gate is decorative.
 - A schema is necessary and insufficient. Structure, semantics, and policy are separate layers; collapsing them into one schema leaves authority ambiguous.
+- Approving prompts at scale is not a security boundary. Automated approval rates (roughly 89% in the cited vendor study, against roughly 14% for humans) measure a policy's permissiveness, not human judgment — and neither figure shows whether a person exercised judgment; move enforcement to deterministic gates and reserve human approval for irreversible actions.
 - Prompt-injection defence is not only about instructions. Fabricated facts with nothing to detect can still move a decision, which is why action limits outlast detectors.
 
 ## Recall
@@ -82,6 +94,12 @@ A. Discovery is not exposure. Disabled-by-default fails loudly and cheaply as an
 Q. A payload passes JSON-schema validation at two verifiers but is allowed by one and denied by the other. What class of bug is this?
 A. A parser differential: the schema settled structure but not semantics — duplicate identifiers, canonical representation, or reference resolution — so each verifier supplied its own meaning.
 
+Q. An agent is read-only, so prompt injection cannot hurt production. True?
+A. No. Read-only limits what the agent can change, not what it can persuade a human to change. In one experiment injected log text steered a read-only SRE agent's root cause in 12 of 40 runs; trusted-fields-only input, defanged output, and a fail-closed guard brought it to 0 of 40.
+
+Q. Where does agent authority hide besides the tool registry?
+A. Settings files and allowlists (standing pre-approvals — review like IAM policy), installed skills (unreviewed instructions plus scripts — supply chain, registered-disabled until owned and pinned), and hooks/deny rules that may or may not actually enforce.
+
 ## Related
 
 - [Agent PRs and Shared-Assumption Tests](agent-pr-shared-assumption-tests.md)
@@ -94,3 +112,9 @@ A. A parser differential: the schema settled structure but not semantics — dup
 - Leela Kumili, "Uber Builds MCP Gateway to Govern Access to 800+ Servers and 5,000+ AI Agent Tools", InfoQ, 2026-11-02. https://www.infoq.com/news/2026/11/uber-mcp-gateway-ai-agents/ — registry/proxy split, tools registered disabled until owners enable them; scale figures as reported by Uber.
 - "Securing Enterprise AI Agents With Policy-as-Code", DZone, November 2026. https://dzone.com/articles/enterprise-ai-agent-guardrails — deterministic gate between plan and action, deny by default, escalation paths.
 - Fabio Marcello Salvadori, "A JSON schema is not an AI governance layer", Stack Overflow Blog, 2026-10-28. https://dev.to/fabsalvadori/a-json-schema-is-not-an-ai-governance-layer-3e8d — parser differentials, duplicate identifiers, canonical representation; republished on DEV under CC BY-SA 4.0.
+- "I Tested 40 Prompt Injection Attacks on My AWS AI SRE. 12 Worked. Then I Fixed It.", DEV, 2026-12-19. https://dev.to/aws-builders/i-tested-40-prompt-injection-attacks-on-my-aws-ai-sre-12-worked-then-i-fixed-it-1ojl — read-only agent steered 12/40; trusted fields, defanging, fail-closed guard to 0/40.
+- DEV, "I gave an AI agent delete rights in my AWS account. It went for prod 6 times.", 2026-12-22. https://dev.to/sarvar_04/i-gave-an-ai-agent-delete-rights-in-my-aws-account-it-went-for-prod-6-times-15d0 — 6/30 production deletions; deterministic pre-delete check to 0/30; "the model did not get safer, the system did." (Article followed via web search; original mail withheld by Gmail verification-code check.)
+- DZone, "Your AI Agent's Autonomy Is Set by a Settings File Nobody Reviewed", 2026-12-30. https://dzone.com/articles/ai-coding-agent-permissions — unreviewed agent settings/allowlists as IAM policy; roughly 93% prompt acceptance is a vendor figure.
+- InfoQ, "Anthropic Shifts Claude Code Best Practices from Prompt Tuning to Automated Harness Controls", 2026-12-23. https://www.infoq.com/news/2026/12/claude-code-playbook/ — deny rules, hooks, and CI over prose; auto-mode roughly 89% vs human roughly 14% approval in a vendor study.
+- 요즘IT, skills.sh malicious skills, 2026-12-31. https://yozm.wishket.com/magazine/detail/4129/ (skills.sh item in the same 요즘IT digest article that also carries the 카카오페이 QA item) — roughly 10,000 malicious skills, JFrog LeaderboardCoup; corroborated by InfoQ, 2027-01-01. https://www.infoq.com/news/2027/01/malicious-skills-infostealer/
+- 한빛 데브레터, 2026-12-09, reporting KISA guidance — capability is not permission; per-agent identity and revocable permission; finder/refuter auto-approve 41.8% in one reported setup.

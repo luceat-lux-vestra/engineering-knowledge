@@ -101,6 +101,18 @@ Choose the falsifying tool by the invariant:
 
 Rule: every stated invariant gets at least one test designed to falsify it, not only examples that confirm it. The cost caveat is real: property, fuzz, and model-based checks take more setup than examples, and for simple deterministic transformations with a small input space, well-chosen examples plus boundary cases can be sufficient. Spend falsification effort where the invariant is expensive to break in production and hard to enumerate by hand — concurrency, retries, persistence, and money. This is the method half of the independence argument in [Agent PRs and Shared-Assumption Tests](../patterns/agent-pr-shared-assumption-tests.md): a falsifying test written from the same assumption still cannot break it.
 
+## Allocate Verification by Outcome Risk, Not Comment Volume
+
+Yield and accuracy describe a verification layer after the fact. December 2026 code-review reports add the allocation question before the fact: given fixed human attention, which changes should verification spend it on?
+
+- **Route by predicted outcome risk.** A policy engine plus risk classifiers can send a change to zero, one, or two human reviewers. The routing is only as good as its calibration, and calibration must be on outcomes — reverts, fix-forwards, incidents — not on intermediate activity such as comment counts, which measure effort, not avoided harm.
+- **Watch the denominator and the excluded slice.** In the reported Anthropic figures, reverts fell from 4.9 to 1.6 per 1,000 PRs while absolute reverts rose with volume and fix-forwards were excluded (vendor self-reported). A rate can improve while total harm grows; report rate, absolute count, and excluded categories together — the same discipline as reporting yield next to accuracy.
+- **A single readiness verdict must name its controls.** Compressing many checks into one verdict (the Kiro Crew account: five control stages, one readiness verdict, self-reported, no outcome figures) helps only if the verdict fails when an expected check did not run. Unmeasured is not passed; abstention by the checker must not count as acceptance.
+- **Different evidence beats more readers.** When 83 of 88 reviewers miss the same planted malicious change in the same diff (카카오페이 QA account, via 요즘IT 2026-12-31), the failure is correlation, not headcount. Independent evidence channels raise yield; identical reading does not.
+- **Reserve humans for irreversibility.** Human approval buys the most where a wrong acceptance cannot be cheaply undone — deletes, payments, migrations, authority grants. Reversible changes can rely on calibrated automation plus outcome monitoring.
+
+See [Agent PRs and Shared-Assumption Tests](../patterns/agent-pr-shared-assumption-tests.md) for the review-routing and oracle-calibration mechanics, and [Decision Provenance](../patterns/decision-provenance-manifest.md) for recording why a routed decision was made.
+
 ## Good Evaluation Questions
 
 - What is the output accuracy?
@@ -109,6 +121,9 @@ Rule: every stated invariant gets at least one test designed to falsify it, not 
 - What are the false acceptance and false rejection rates, respectively?
 - Did the verification step actually fix errors, or merely reduce output?
 - Did the reviewers use evidence independent of one another?
+- Is routing calibrated on outcomes (reverts, fix-forwards, incidents) or on activity (comments, diff size)?
+- Are rate, absolute count, and excluded categories reported together?
+- Does an un-runnable check count as unmeasured, or silently as passed?
 
 ## Confusing Points
 
@@ -127,10 +142,14 @@ A. The proportion of all inputs for which a correct result was actually provided
 Q. If multiple LLM reviewers agree, is that independent verification?  
 A. No. Their model/context/failure modes can be correlated, so independence must be verified separately.
 
+Q. Reverts per 1,000 PRs fall by two-thirds after review routing is introduced. Has review necessarily improved?
+A. Not yet shown. Check absolute reverts (volume may have grown), fix-forwards and incidents (often excluded), and whether the figures are self-reported. Rate, absolute count, and excluded slice belong together.
+
 ## Related
 
 - [Agent Context Engineering](./agent-context-engineering.md)
 - [Agent PRs and Shared-Assumption Tests](../patterns/agent-pr-shared-assumption-tests.md)
+- [Decision Provenance: Seal the Manifest, Not the Explanation](../patterns/decision-provenance-manifest.md)
 - Evaluation
 - LLM-as-a-Judge
 - Independent Evidence
@@ -142,3 +161,6 @@ A. No. Their model/context/failure modes can be correlated, so independence must
   https://www.infoq.com/articles/llm-reliability-layers-limits-accuracy/
 - sheraz4194, "The Frog That Lived: Let's learn about falsification", DEV, 2026-10-06.  
   https://dev.to/sheraz4194/the-frog-that-lived-lets-learn-about-falsification-4l7e
+- InfoQ, Anthropic code review report, 2026-12-25/29. https://www.infoq.com/news/2026/12/ai-code-review/ — outcome-calibrated routing to 0/1/2 humans; reverts 4.9 to 1.6 per 1,000, vendor self-reported, absolute reverts rose, fix-forwards excluded.
+- InfoQ, "Kiro Crew Keeps a Software Factory Stable at 1,000 PRs a Week", 2026-12-21. https://www.infoq.com/news/2026/12/kiro-crew-software-factory/ — five control stages, one readiness verdict; self-reported, no outcome figures.
+- 요즘IT, 카카오페이 QA account, 2026-12-31. https://yozm.wishket.com/magazine/detail/4129/ — 83 of 88 reviewers missed a planted malicious change; un-runnable checks are unmeasured, not pass.
