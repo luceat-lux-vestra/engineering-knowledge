@@ -41,7 +41,7 @@ Rebuilding a search index, read model, or derived store from a source database l
 3. Prefer overlap to loss: choose a replay window that may re-apply changes already in the copy, and make replay idempotent, rather than a window that may skip changes.
 4. Capture changes transactionally — an outbox written with the source change, stamped with the transaction ID — and record the snapshot's transaction horizon before the bulk scan begins.
 5. Verify the whole set, not a sample, at a defined position: counts by class, digests over keys and content, and explicit checks for missing, extra, and stale rows, all compared against the source as of the same replay boundary. A digest against a moving source compares two different moments.
-6. Define the final handoff before cutover. Writes continue while you verify, so either fence writes briefly, or keep change capture running through the alias switch and drain replay to an explicit catch-up condition on the new store before live consumption targets it. A delete committed after verification but consumed only by the old store is the classic gap.
+6. Define the final handoff before cutover, bound to a replay position. Writes continue while you verify, so either fence writes briefly, or keep change capture running through the alias switch with live consumption applying to both stores (or replaying into the new store) until the new store's applied position reaches the switch point — the catch-up condition is a position the live consumer is bound to, not a moment when replay happened to stop. Stopping replay at a catch-up check and switching consumption afterwards reopens the gap: a delete committed in between, consumed only by the old store, is lost to the new one.
 7. Drill it under load with synthetic concurrent writes, deletes, and predicate changes, and measure the defect count; a rebuild procedure that has never been drilled is a hypothesis.
 
 ## Preconditions to Determine
@@ -75,7 +75,7 @@ Q. A rebuild finishes, counts look close, and a 5,000-document sample compares c
 A. Can every transaction that committed during the rebuild be shown to be inside either the snapshot or the replay — in transaction terms, not timestamps — and was the full set verified, including deletes and predicate changes?
 
 Q. Why is an overlapping replay window preferable to an exact one?
-A. Overlap is absorbed by idempotent replay, with the unique constraint as the serialization point. A gap loses committed changes silently, and sampling will probably not notice.
+A. Overlap is absorbed by idempotent replay only when duplicate suppression (the unique constraint as serialization point) is combined with per-record version ordering and tombstones, so an older distinct version cannot overwrite a newer one or resurrect a delete. A gap loses committed changes silently, and sampling will probably not notice.
 
 ## Related
 
