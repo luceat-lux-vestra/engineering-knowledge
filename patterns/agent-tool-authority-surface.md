@@ -58,7 +58,7 @@ The model chooses a tool; the tool carries the credential and produces the side 
 
 ## Cases
 
-- In one practitioner account, a production registry grew tool by tool until the sum was an over-privileged service account; the proposed fix was declaring authority on each tool so flipping an approval flag or widening identity cannot pass review unnoticed.
+- In Kyrkos's illustrative identity-drift scenario (labelled illustrative in the article, not an observed production incident), a registry grows tool by tool until the sum is an over-privileged service account; the article's proposed fix was declaring authority on each tool so flipping an approval flag or widening identity cannot pass review unnoticed.
 - Uber's MCP Gateway, as reported by InfoQ, separates a registry control plane from a proxy data plane across more than 800 servers and 5,000 tools. Its AutoCrawler generates tools from internal interface definitions and registers each one disabled until the owning team reviews and enables it; authorization is enforced at server and tool level in the gateway. These are the company's reported figures, not independently measured outcomes.
 - In a red-team exercise, hardened models flagged instruction-shaped payloads hidden in tool results, yet a plain metrics table with no instruction led all three tested models to recommend an unknown domain. The defence that held was limits on the action, not detection of the text.
 - A stress test of an agent-action protocol found a schema accepting an uppercase digest that the runtime silently normalized, and duplicate provenance identifiers that two reasonable verifiers resolve differently — same schema, same policy, opposite decisions. The specification had never said which meaning was valid.
