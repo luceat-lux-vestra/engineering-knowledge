@@ -15,7 +15,7 @@ A rebuild is correct only if the boundary between the bulk copy and the replay p
 
 ## Why It Matters
 
-Rebuilding a search index, read model, or derived store from a source database looks like a copying problem. It is a boundary problem. While the copy runs, the source keeps changing, and every change must land in exactly one of two places: inside the snapshot the copy read, or inside the replay applied afterwards. A change that falls between them produces a rebuilt store that finishes successfully, passes spot checks, and is quietly wrong — missing rows, resurrected deletes, stale content. The same shape appears wherever a snapshot meets a change stream: backfills, migrations, cache warm-ups, and disaster-recovery restores. It is the bulk-data form of [Test the Seam](test-the-seam.md): the contract that breaks is the handoff's, not either side's.
+Rebuilding a search index, read model, or derived store from a source database looks like a copying problem. It is a boundary problem. While the copy runs, the source keeps changing, and every change must land in at least one of two places: inside the snapshot the copy read, or inside the replay applied afterwards — overlap is safe when replay is ordered and idempotent, as below. A change that falls between them produces a rebuilt store that finishes successfully, passes spot checks, and is quietly wrong — missing rows, resurrected deletes, stale content. The same shape appears wherever a snapshot meets a change stream: backfills, migrations, cache warm-ups, and disaster-recovery restores. It is the bulk-data form of [Test the Seam](test-the-seam.md): the contract that breaks is the handoff's, not either side's.
 
 ## Core Concepts
 
@@ -40,20 +40,21 @@ Rebuilding a search index, read model, or derived store from a source database l
 2. Ask what a transaction that starts before the boundary and commits after it does to each side. If the answer is "neither side sees it," the watermark is unsafe.
 3. Prefer overlap to loss: choose a replay window that may re-apply changes already in the copy, and make replay idempotent, rather than a window that may skip changes.
 4. Capture changes transactionally — an outbox written with the source change, stamped with the transaction ID — and record the snapshot's transaction horizon before the bulk scan begins.
-5. Verify the whole set, not a sample: counts by class, digests over keys and content, and explicit checks for missing, extra, and stale rows before cutover.
-6. Drill it under load with synthetic concurrent writes, deletes, and predicate changes, and measure the defect count; a rebuild procedure that has never been drilled is a hypothesis.
+5. Verify the whole set, not a sample, at a defined position: counts by class, digests over keys and content, and explicit checks for missing, extra, and stale rows, all compared against the source as of the same replay boundary. A digest against a moving source compares two different moments.
+6. Define the final handoff before cutover. Writes continue while you verify, so either fence writes briefly, or keep change capture running through the alias switch and drain replay to an explicit catch-up condition on the new store before live consumption targets it. A delete committed after verification but consumed only by the old store is the classic gap.
+7. Drill it under load with synthetic concurrent writes, deletes, and predicate changes, and measure the defect count; a rebuild procedure that has never been drilled is a hypothesis.
 
 ## Preconditions to Determine
 
 - Does the source expose a transaction horizon or change stream position that the snapshot and replay can share?
 - Are deletes and predicate-membership changes captured as events, or only upserts?
-- Is replay idempotent, so an overlapping window is safe?
+- Is replay idempotent and version-ordered per record (tombstones included), so an overlapping window is safe?
 - What verification runs before cutover, and does it cover the rows that changed during the rebuild specifically?
 - How long is the old store kept after cutover, and what would rollback lose?
 
 ## Companion: Idempotency Under Concurrency
 
-The replay side of a rebuild is a duplicate-delivery problem, and so is every concurrent consumer. The common application-level check — look up the event ID, skip if present — is a check-then-act race: two concurrent deliveries can both observe absence and both proceed. The database unique constraint is the serialization point that actually decides; the application check is only an optimization that avoids the exception in the common case. Treating the constraint violation as a successful duplicate path, rather than an error, is what makes the design correct under load. See [Idempotent Synchronization](idempotent-synchronization.md) for the general pattern; the rebuild-specific point is that an overlapping replay window is only safe because this mechanism makes re-application harmless.
+The replay side of a rebuild is a duplicate-delivery and ordering problem, and so is every concurrent consumer. Duplicate suppression alone is not enough: distinct events for versions 1 and 2 of one record can both pass an event-ID constraint and still leave version 1 overwriting version 2, or resurrect a deleted record. Replay therefore also needs per-record ordering or conditional writes against a monotonic source version, with deletion tombstones carrying that version, or reconciliation against current source state. The common application-level check — look up the event ID, skip if present — is a check-then-act race: two concurrent deliveries can both observe absence and both proceed. The database unique constraint is the serialization point that actually decides; the application check is only an optimization that avoids the exception in the common case. Treating the constraint violation as a successful duplicate path, rather than an error, is part of what makes the design correct under load — with two caveats: in databases such as PostgreSQL a constraint violation aborts the surrounding transaction, so the duplicate path needs its own transaction or savepoint boundary, and the constraint decides duplicates, not ordering between different updates. See [Idempotent Synchronization](idempotent-synchronization.md) for the general pattern; the rebuild-specific point is that an overlapping replay window is only safe because duplicate suppression plus per-record version ordering together make re-application harmless.
 
 ## Cases
 

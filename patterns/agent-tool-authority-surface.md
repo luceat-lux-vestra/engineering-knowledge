@@ -40,7 +40,7 @@ The model chooses a tool; the tool carries the credential and produces the side 
 ## Identification Process
 
 1. For every tool, answer four questions in the registry itself: action class, identity, reach, and where approval is enforced. An unanswered question is undeclared authority.
-2. Make authority changes visible in the diff: declare the fields on the tool definition, put code owners on the registry, and fail CI when action class, identity, or approval flag changes without an explicit, reviewed label.
+2. Make authority changes visible in the diff: declare the fields on the tool definition, put code owners on the registry, and fail CI when action class, identity, reach, or approval flag changes without an explicit, reviewed label.
 3. Test refusal, not only success: call each tool with out-of-scope arguments and assert the call is refused by the tool layer, not merely discouraged by the prompt.
 4. Start new tools disabled. Require a named owner to review and enable each one, and treat tool-description changes as security-relevant diffs, because descriptions are instructions to the model.
 5. Put a deterministic gate between plan and action: the model proposes a structured action, code evaluates policy, and denial is the default with a visible escalation path.

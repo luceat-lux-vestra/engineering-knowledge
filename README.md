@@ -201,9 +201,8 @@ Existing R2A owners enriched from November evidence:
 
 Updated existing notes:
 
-- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — independent evidence by author, method, and oracle
+- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — independent evidence by author, method, and oracle; traceability table, proof gate, base-branch-pinned checks
 - [Verification Yield vs Accuracy](concepts/verification-yield-vs-accuracy.md) — falsify, don't confirm
 - [Formal Methods Thinking](concepts/formal-methods-thinking.md) — when to model-check before code exists
 - [Structured Concurrency](concepts/structured-concurrency.md) — cancellation linked to the propagation pattern
-- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — traceability table, proof gate, base-branch-pinned checks
 - [Agent Context Engineering](concepts/agent-context-engineering.md) — decision quality as reliability, context lifecycle

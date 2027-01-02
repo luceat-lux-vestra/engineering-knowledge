@@ -46,7 +46,7 @@ Audit the inventory instead of guessing. One practitioner audited sixteen self-b
 | How much time does it save per run, and how often? | The benefit side, in numbers |
 | What upkeep did it demand — dictionary edits, exception fixes, credential renewals? | The maintenance side, in numbers |
 | What authority does it still hold? | Whether retirement must also revoke access |
-| If stopped: maintenance, mission complete, superseded, or never born? | The retirement class, not just the fact |
+| If stopped: maintenance, mission complete, superseded, never born, or silently broken? | The retirement class, not just the fact; silently broken is the urgent one |
 
 Then decide per tool: keep, retire and revoke, or fold into the system that superseded it. Re-run the audit on a schedule; a one-time audit decays into the same unknown inventory.
 
