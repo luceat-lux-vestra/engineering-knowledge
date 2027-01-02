@@ -63,7 +63,7 @@ Then decide per tool: keep, retire and revoke, or fold into the system that supe
 ## Cases
 
 - In the audit above, the clearest maintenance death was a proofreading checker carrying a hand-built dictionary of 94 common errors. The tool worked; updating the dictionary was the burden, and use faded once tending it outweighed the checking it saved. The builder's own verdict: creation cost was calculated, maintenance cost was not.
-- Ten of the twelve survivors were attached to fixed schedules such as month-end closing and weekly reporting; the other two ran on demand inside an existing need. One calendar-attached checker still stopped, so a schedule is a survival condition, not a guarantee.
+- Ten of the twelve survivors were attached to fixed schedules such as month-end closing and weekly reporting; the other two ran on demand inside an existing need. One calendar-attached checker still stopped, so a fixed schedule is a factor that can support survival — neither necessary, as the two on-demand survivors show, nor a guarantee.
 - A bulk document converter looked dead in the audit but had completed a one-time conversion of fifteen years of documents over three days. Counting it as abandoned would have misread a finished mission as a failure.
 - In a related time-diary account from the same series, exception days inverted the savings: a task normally handled in minutes took ninety minutes when a one-unit mismatch blocked the system, and an unanticipated missing document stopped another tool mid-run, returning an hour and a half of manual work. The tools later absorbed those exceptions — which is precisely the maintenance loop that decides survival.
 
@@ -80,7 +80,7 @@ Q. Two tools save the same ten minutes a week. One is attached to the month-end 
 A. The calendar-attached one. Survival depends on a trigger outside memory — a schedule or an existing workflow — and on maintenance staying below the time saved.
 
 Q. An audit finds a tool that has not run in two months. What must be determined before calling it abandoned?
-A. First, whether it was due to run at all: check its expected cadence and continued need, since inactivity alone is not retirement — an annual tool may not have run for two months and still be needed for its next scheduled run. Then its retirement class: priced out by maintenance, mission complete, superseded by a better system, never built, or silently broken. Each class has a different action, and silent breakage is the urgent one.
+A. First, whether it was due to run at all: check its expected cadence and continued need, since inactivity alone is not retirement — an annual tool may not have run for two months and still be needed for its next scheduled run. Then, only if it has stopped for some other reason or is silently broken, its retirement class: priced out by maintenance, mission complete, superseded by a better system, never built, or silently broken — an idle tool still needed for its next scheduled run gets no retirement class. Each class has a different action, and silent breakage is the urgent one.
 
 ## Related
 
