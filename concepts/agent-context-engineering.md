@@ -220,10 +220,24 @@ Repository hygiene is therefore not just cleanup for humans.
 
 In short, **stale repository state is also context noise**.
 
+## Decision Quality Is the Reliability Metric, and Context Has a Lifecycle
+
+A November 2026 architecture account reframes the goal: an agent's reliability depends less on the model than on the context engine that decides what information reaches it, in what order, for how long, and when it is thrown away. The measurable output is decision quality — whether the agent's choices stay correct and stable — not token volume or retrieval recall alone. Repeatability, correctness, and confidence are different properties: a system can return the same wrong decision consistently.
+
+That makes context a lifecycle to operate, not a prompt to assemble once:
+
+- **Selection** — choose what enters, by relevance to the current decision, with a threshold that drops low-confidence material instead of including it just in case. Context stuffing dilutes attention and adds latency.
+- **Injection** — structure what was selected so instructions, evidence, and tool results keep distinct roles and provenance.
+- **Compression** — shrink history while checking fidelity, rather than summarizing until constraints quietly disappear.
+- **Expiration and refresh** — remove or displace stale facts when the world changes. A changed fact must evict the old one, not sit beside it; tiered expiry (minutes for telemetry, task lifetime for session state, revalidation for durable facts) keeps memory from growing without bound.
+
+The three stores also stay distinct: context is the active working set, memory is persistence across interactions, and knowledge is the curated base of facts and rules. Treating them as one undifferentiated blob is where stale data loops and unbounded growth start. Operationally, drift shows up before failure does: rising retry and fallback rates on the same workflow are a signal worth investigating, not a diagnosis: they can mean context quality is degrading, but a model change or a failing downstream service produces the same rise with the context unchanged. Authority over tools is the neighbouring control plane; see [An Agent's Tool Registry Is an Authority Surface](../patterns/agent-tool-authority-surface.md).
+
 ## Confusing Points
 
 - When is it good to end a session and start with fresh context?
 - How much minimal information does a checkpoint need for the next session to resume?
+- Which metric would show decision quality degrading — retry rate, fallback rate, decision reversal — before users report failures?
 - How can we measure the problem of automatic retrieval re-injecting too much information?
 - What are the quality/cost differences between one agent's long session and splitting small tasks across multiple agents?
 
@@ -243,6 +257,7 @@ A. It isolates parallel agents' filesystem state, reducing the problem of misrea
 
 ## Related
 
+- [An Agent's Tool Registry Is an Authority Surface](../patterns/agent-tool-authority-surface.md)
 - Working Memory
 - Retrieval
 - Agent Memory
@@ -263,3 +278,5 @@ A. It isolates parallel agents' filesystem state, reducing the problem of misrea
   https://www.infoq.com/news/2026/10/jellyfish-ai-productivity/
 - InfoQ, *Google Finds That Technical Debt Can Derail Coding Agents through "Agent Distraction"*  
   https://www.infoq.com/news/2026/11/google-agent-distraction/
+- Adi Polak, *Systemic Approach to Memory, Knowledge, and Context in Agentic AI Architectures*, InfoQ, 2026-11-02.
+  https://www.infoq.com/articles/agentic-ai-context-memory-knowledge/

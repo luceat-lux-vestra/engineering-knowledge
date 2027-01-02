@@ -28,7 +28,7 @@ When a client aborts a request, the intuitive picture is that the work stops. So
 - **Client abort, handler continues:** the disconnect is never observed, or is observed but not wired to anything, so the handler runs to completion.
 - **Handler stops, downstream continues:** the handler returns, but the outbound call it started has no cancellation token and keeps consuming the downstream service.
 - **Downstream stops, query continues:** the application gives up, but the database statement keeps running, holding its connection and any locks until it finishes or times out.
-- **Query stops, transaction lingers:** the statement is cancelled but the transaction, connection return to the pool, or rollback path is not handled, so the next borrower inherits the mess.
+- **Query stops, transaction lingers:** the statement is cancelled but the transaction, connection return to the pool, or rollback path is not handled, so the next borrower inherits the mess, and connections held by lingering transactions can exhaust the pool and contribute to [progressive collapse](../concepts/progressive-collapse.md): repetition grows the risk, but it is not required — a single cancelled query retaining the only available connection can block every subsequent borrower.
 - **Option accepted, effect absent:** a signal or timeout option exists in the API surface and is silently ignored by the driver version in use.
 
 ## Identification Process
@@ -37,7 +37,7 @@ When a client aborts a request, the intuitive picture is that the work stops. So
 2. For each layer, name who can cancel it, by what mechanism, and how quickly the effect is observable. "The framework handles it" is a hypothesis to verify, not an answer.
 3. Verify the mechanism against the actual driver and framework versions in use; an accepted-but-ignored option is indistinguishable from a working one until measured.
 4. Measure it: abort the client mid-operation and observe whether the handler, the downstream call, and the database session actually stop, and what state remains.
-5. Check the aftermath: is the transaction rolled back, the connection returned clean to the pool, and a retry safe under idempotency if the side effect may already have happened?
+5. Check the aftermath: is the transaction rolled back, the connection returned clean to the pool, and a retry safe under [idempotency](idempotent-synchronization.md) if the side effect may already have happened?
 
 ## Preconditions to Determine
 

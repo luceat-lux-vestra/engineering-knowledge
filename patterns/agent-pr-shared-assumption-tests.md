@@ -36,6 +36,17 @@ When the same AI writes the code and its tests from the same misunderstanding, g
 
 That changes the human role. Humans are comparatively weak defect detectors over large diffs, but they are the ones who can own the requirements and acceptance criteria — the oracle. Spend human review on whether the right invariant is being checked, and let independent methods check it mechanically and early. See [Test the Seam](test-the-seam.md) for where independent evidence is most often missing, and [Verification Yield vs Accuracy](../concepts/verification-yield-vs-accuracy.md) for why correlated reviewers do not add up to independent evidence.
 
+## The Verification Cluster: Traceability, Proof, and Pinned Checks
+
+November sources converge on one operating picture: verification is a set of independent, mechanical checks arranged so the agent cannot grade its own work.
+
+- **Traceability table.** Map every requirement to its acceptance criteria, scenarios, tests, and code, one row each, and review the table for missing links before trusting a green suite. In one reported case all tests passed while only 25 of 40 specified requirements were implemented — the suite tested what existed, and nothing tested for absence. Unverified items and skip reasons belong in the table, visible, not in a completion claim.
+- **Mocks from real responses.** A mock built from the same guessed shape as the implementation cannot falsify it: in the same account, frontend and mock agreed on invented field names while the real API returned different ones, and the failure appeared only against a real server. Capture a real response first, then derive types, fixtures, and mocks from it, and re-check mocks against real responses when they change. Sanitize before committing: replace credentials, tokens, personal data, and confidential values with synthetic values that preserve field presence, types, and nesting — removing a field or nulling a typed value changes the fixture's shape, so types or mocks derived from it can disagree with the real API — because a captured response is production data until proven otherwise. But do not sanitize the contract itself away: if real field names are confidential, replacing them with invented names makes the fixture differ from the API contract, and types derived from it can reproduce the invented-field failure above, so keep the real field-name contract in an access-controlled check or fixture and publish only fixtures whose real field names are safe to disclose; a synthetic fixture with safe invented names can test logic, but it cannot verify the contract. This is [Test the Seam](test-the-seam.md) applied to fixtures.
+- **Proof gate.** For a claimed fix, require a test whose expected assertion or behavior fails on the old code and passes on the new — an import or setup failure on the old code proves nothing about the claimed fix — and scan the diff for tampering: existing tests weakened, deleted, or skipped, or the failing function removed. A deterministic gate deciding from the commit — no model grading the model — moves this check before human review, where it is cheap.
+- **Controls vocabulary.** Name each control by where it is enforced. A prompt instruction is a request; a gate is a checkpoint that passes or fails a change; a guardrail is a boundary enforced outside the model; policy is the written, ideally machine-readable rule; approval is a recorded human decision; an audit log is the evidence afterwards. Calling a prompt a guardrail hides the absence of enforcement — the same distinction the [tool authority surface](agent-tool-authority-surface.md) draws for approval.
+- **Base-branch-pinned checks.** If a change can modify the check that judges it, the check is broken. Read review rules and gate configuration from the base branch the change merges into, not from the change itself — and pin the executable code too: check scripts, local actions, and gate binaries must come from the base branch or another trusted revision, with the proposed change treated only as input to them, since a base-branch configuration that invokes a script from the change lets the change edit that script so the gate passes while the configuration stays untouched. Pinning the gate's code is not enough on its own: tests and other code from the proposed change must run isolated from the gate — no shared writable storage or process privileges — so changed code cannot overwrite the gate, its files, or its verdict after checkout; the gate reads the isolated run's result, it does not share a writable world with it. Bind a review verdict to the exact commit it reviewed; a new head invalidates it.
+- **Retry cap.** Bound the fix-and-verify loop: after a small number of failed attempts (three in the Claude Code team's reported practice), stop and call a human, with the failing check stating its reason. An uncapped loop teaches the agent to rerun, loosen, or route around the check.
+
 ## Situation Forms
 
 - **Cleanup / pruning change:** deleting old state, files, or records. Trap: some "old" state is a forever-counter or tombstone whose absence changes trust decisions.
@@ -72,6 +83,7 @@ That changes the human role. Humans are comparatively weak defect detectors over
 
 - Coverage is not falsification. A fully covered shared assumption is still untested where it matters.
 - Mutation testing helps but is not sufficient: mutants perturb code, while shared-assumption bugs live in the specification both code and tests follow. Hostile-input and invariant review cover the other half.
+- A green suite with no traceability table cannot distinguish "all requirements verified" from "all implemented behaviour verified." Absence needs its own check.
 - Review bots share the trap. Bots reading the same diff with the same context can ratify the same assumption; bot consensus is not independent evidence when inputs are identical.
 - The fix is not "trust agents less" in general. It is allocating human review to invariant-hunting and letting tests do consistency checking.
 
@@ -83,14 +95,22 @@ A. What assumption do the code and tests share, and what invariant outside the d
 Q. A guard can be deleted and no test fails. Two possible conclusions?
 A. Inconclusive: the guard is dead weight, or the test suite cannot falsify it. Repeating the experiment cannot distinguish them. Keep the guard unless independent evidence supports removal; if investigation establishes required protection, add a regression test.
 
+Q. An agent reports a bug fixed and the suite is green. What mechanical proof should exist before a human reviews?
+A. A test that fails on the old code and passes on the new, no weakened or deleted existing tests, checks read from the base branch rather than the change, and a bounded retry loop that escalates instead of rerunning until green.
+
 ## Related
 
 - [Synthetic Scars for Agent Rules](synthetic-scars-agent-rules.md)
 - [Agent Context Engineering](../concepts/agent-context-engineering.md)
 - [Test the Seam: Values Across Persistence and API Boundaries](test-the-seam.md)
 - [Verification Yield vs Accuracy](../concepts/verification-yield-vs-accuracy.md)
+- [An Agent's Tool Registry Is an Authority Surface](agent-tool-authority-surface.md)
 
 ## Sources
 
 - kidkender, "My agent's PR passed every test. A human still found the bug.", DEV, Dec 2026. https://dev.to/kidkender/my-agents-pr-passed-every-test-a-human-still-found-the-bug-2jom — practitioner report, 9 agent PRs, 3 maintainer-caught bugs despite green CI.
 - cheetah100, "The Epistemology of Quality", DEV, 2026-10-10. https://dev.to/cheetah100/the-epistemology-of-quality-4cmi — independent evidence by author, method, and oracle; human review as ownership of requirements and acceptance criteria.
+- 꼼비, "AI에게 처음부터 끝까지 개발을 맡겼습니다" (I delegated development to AI end to end), 요즘IT, 2026-10-28. https://yozm.wishket.com/magazine/detail/4012/ — requirement traceability table (25 of 40 requirements implemented under a green suite), mocks derived from captured real responses. Practitioner account.
+- Sarvar Nadaf, "AI agents open 17 million pull requests a month. I built a gate that rejects the ones that lie.", DEV, 2026-11-17. https://dev.to/aws-builders/ai-agents-open-17-million-pull-requests-a-month-i-built-a-gate-that-rejects-the-ones-that-lie-46n7 — deterministic proof gate: test fails on old code and passes on new, tamper scan for weakened tests.
+- "How to Stop Prompt Injection in AI Agents: Enforced Guardrails, Not Prompts", DEV, 2026-11. https://dev.to/syedsaifuddin045/how-to-stop-prompt-injection-in-ai-agents-enforced-guardrails-not-prompts-3jid — controls vocabulary: rules compiled to a fixed vocabulary and enforced at a gateway outside the model, not by prompt.
+- Addy Osmani, "How the Claude Code team thinks about verification", claude.dev, 2026-11-16. https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/ — review rules read from the base branch, verdicts bound to a commit, three attempts then a human. Vendor account of its own team's practice, surfaced via a November 2026 Korean newsletter.

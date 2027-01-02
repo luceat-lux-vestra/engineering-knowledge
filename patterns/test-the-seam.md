@@ -20,7 +20,7 @@ Unit tests usually verify logic inside one representation: a DTO in, a DTO out, 
 
 - **Seam** — a boundary where representation, ownership, or failure semantics change: DTO to entity, entity to column, column to JSON, exception to HTTP status, schema version to backup manifest.
 - **Representation change** — the same value in a new encoding: bytes become JSON, a timestamp gains or loses a timezone, a decimal becomes a float, an enum becomes a string another system parses.
-- **Failure-semantics change** — the same failure in a new vocabulary: a constraint violation becomes an HTTP status, a timeout becomes a retry, a missing row becomes either a 404 or a silent default. The mapping is a design decision, and it can be wrong independently of the code on either side.
+- **Failure-semantics change** — the same failure in a new vocabulary: a constraint violation becomes an HTTP status, a timeout becomes [a retry](cancellation-propagation.md) (which can follow a committed write, so cancellation and retry safety meet at this seam), a missing row becomes either a 404 or a silent default. The mapping is a design decision, and it can be wrong independently of the code on either side.
 
 ## Situation Forms
 

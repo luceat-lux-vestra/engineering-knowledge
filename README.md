@@ -195,10 +195,14 @@ Existing R2A owners enriched from November evidence:
 
 - [Test the Seam: Values Across Persistence and API Boundaries](patterns/test-the-seam.md)
 - [Cancellation Must Be Propagated, Layer by Layer](patterns/cancellation-propagation.md)
+- [An Agent's Tool Registry Is an Authority Surface](patterns/agent-tool-authority-surface.md)
+- [Why AI-Built Tools Get Abandoned](patterns/why-ai-tools-get-abandoned.md)
+- [Rebuild Cutover Correctness: The Watermark Is the Product](patterns/rebuild-cutover-correctness.md)
 
 Updated existing notes:
 
-- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — independent evidence by author, method, and oracle
+- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — independent evidence by author, method, and oracle; traceability table, proof gate, base-branch-pinned checks
 - [Verification Yield vs Accuracy](concepts/verification-yield-vs-accuracy.md) — falsify, don't confirm
 - [Formal Methods Thinking](concepts/formal-methods-thinking.md) — when to model-check before code exists
 - [Structured Concurrency](concepts/structured-concurrency.md) — cancellation linked to the propagation pattern
+- [Agent Context Engineering](concepts/agent-context-engineering.md) — decision quality as reliability, context lifecycle
