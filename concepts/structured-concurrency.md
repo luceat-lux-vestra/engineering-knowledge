@@ -65,7 +65,7 @@ In Structured Concurrency, the task tree itself expresses ownership.
 
 Virtual Threads make it cheap to run blocking tasks.
 
-Structured Concurrency deals with **how to group, wait for, and cancel multiple such tasks, and how to propagate failure**.
+Structured Concurrency deals with **how to group, wait for, and cancel multiple such tasks, and how to propagate failure**. For the layer-by-layer mechanics, see [Cancellation Must Be Propagated, Layer by Layer](../patterns/cancellation-propagation.md).
 
 The two are therefore not substitutes for each other.
 

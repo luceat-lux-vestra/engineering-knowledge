@@ -1,0 +1,88 @@
+---
+title: "Rebuild Cutover Correctness: The Watermark Is the Product"
+date: "2027-01-02T11:34:00+09:00"
+---
+
+# Rebuild Cutover Correctness: The Watermark Is the Product
+
+- Status: seed
+- Added: 2027-01-02
+- Source month: 2026-11
+
+## Summary
+
+A rebuild is correct only if the boundary between the bulk copy and the replay provably contains every committed change; a timestamp watermark can lose changes that commit late, and sampling can certify the result clean while it is wrong.
+
+## Why It Matters
+
+Rebuilding a search index, read model, or derived store from a source database looks like a copying problem. It is a boundary problem. While the copy runs, the source keeps changing, and every change must land in exactly one of two places: inside the snapshot the copy read, or inside the replay applied afterwards. A change that falls between them produces a rebuilt store that finishes successfully, passes spot checks, and is quietly wrong — missing rows, resurrected deletes, stale content. The same shape appears wherever a snapshot meets a change stream: backfills, migrations, cache warm-ups, and disaster-recovery restores. It is the bulk-data form of [Test the Seam](test-the-seam.md): the contract that breaks is the handoff's, not either side's.
+
+## Core Concepts
+
+- **Watermark** — the recorded boundary that decides which changes the replay must apply. Its correctness depends on what it is measured in: wall-clock time, a sequence, or transaction identity.
+- **Late-committing transaction** — a transaction that writes before the watermark but commits after it. Its rows carry pre-watermark timestamps, so a timestamp-based replay filter excludes them, while the snapshot — taken while the transaction was still open — never saw them either.
+- **Transaction-aware replay window** — recording the snapshot's transaction horizon (in PostgreSQL, the snapshot `xmin`, the lowest still-active transaction ID) and replaying every outbox event from transactions at or after that horizon, so overlap is replayed rather than lost.
+- **Transactional outbox** — change events written in the same transaction as the source change, carrying the transaction ID, so the replay stream and the data commit or roll back together.
+- **Digest verification** — comparing a hash or aggregate over the full rebuilt set against the source, instead of sampling documents and hoping defects are uniformly distributed.
+- **Sampling blind spot** — defects concentrate in the small set of rows that changed during the rebuild, so a random sample of the whole store almost never contains one.
+
+## Situation Forms
+
+- **Timestamp watermark:** replay everything with `updated_at` after the rebuild start. Loses late-committing transactions and anything whose timestamp was set before commit.
+- **Sequence watermark without transaction awareness:** replay events after a captured sequence value, while in-flight transactions later commit events below it.
+- **Delete resurrection:** a row deleted during the rebuild reappears because the copy read it before the delete and the replay never carried the delete.
+- **Predicate drift:** a row updated out of the search predicate during the rebuild stays indexed, because neither copy nor replay re-evaluates its membership.
+- **Clean sample, dirty store:** thousands of sampled documents compare equal while the changed-during-rebuild minority holds every defect.
+
+## Identification Process
+
+1. Name the boundary precisely: what snapshot does the copy read, what stream does the replay apply, and in what units is the dividing line recorded?
+2. Ask what a transaction that starts before the boundary and commits after it does to each side. If the answer is "neither side sees it," the watermark is unsafe.
+3. Prefer overlap to loss: choose a replay window that may re-apply changes already in the copy, and make replay idempotent, rather than a window that may skip changes.
+4. Capture changes transactionally — an outbox written with the source change, stamped with the transaction ID — and record the snapshot's transaction horizon before the bulk scan begins.
+5. Verify the whole set, not a sample: counts by class, digests over keys and content, and explicit checks for missing, extra, and stale rows before cutover.
+6. Drill it under load with synthetic concurrent writes, deletes, and predicate changes, and measure the defect count; a rebuild procedure that has never been drilled is a hypothesis.
+
+## Preconditions to Determine
+
+- Does the source expose a transaction horizon or change stream position that the snapshot and replay can share?
+- Are deletes and predicate-membership changes captured as events, or only upserts?
+- Is replay idempotent, so an overlapping window is safe?
+- What verification runs before cutover, and does it cover the rows that changed during the rebuild specifically?
+- How long is the old store kept after cutover, and what would rollback lose?
+
+## Companion: Idempotency Under Concurrency
+
+The replay side of a rebuild is a duplicate-delivery problem, and so is every concurrent consumer. The common application-level check — look up the event ID, skip if present — is a check-then-act race: two concurrent deliveries can both observe absence and both proceed. The database unique constraint is the serialization point that actually decides; the application check is only an optimization that avoids the exception in the common case. Treating the constraint violation as a successful duplicate path, rather than an error, is what makes the design correct under load. See [Idempotent Synchronization](idempotent-synchronization.md) for the general pattern; the rebuild-specific point is that an overlapping replay window is only safe because this mechanism makes re-application harmless.
+
+## Cases
+
+- In a controlled drill rebuilding an Elasticsearch index from PostgreSQL — 500,000 source rows with concurrent updates, deletes, and inserts during each run — a timestamp-watermark strategy produced the same 366 inconsistencies in every one of five runs: 3 documents missing, 228 deleted-but-still-indexed, 131 outside the predicate but still indexed, and 4 stale. A field-level comparison of 5,000 sampled documents reported no stale content in any defective run: the sample certified a wrong index clean.
+- The corrected strategy recorded the snapshot `xmin` before the bulk scan and replayed outbox events stamped with their transaction IDs from that horizon, accepting overlap. Across 30 runs in several configurations, all passed the implemented pre-cutover checks. This is a synthetic-data drill by one practitioner, not a production incident report; the mechanism, not the exact counts, is the transferable part.
+- Under concurrent Kafka delivery, an `existsByEventId` check passes in both consumers before either writes; the unique constraint rejects one, and catching that violation as the duplicate path is the safeguard that holds.
+
+## Confusing Points
+
+- A later watermark is not a safer watermark. Moving the timestamp forward widens the loss window for late commits; the fix is measuring the boundary in transaction terms, not tuning the clock value.
+- Overlap is not waste. Replaying changes already in the snapshot costs idempotent re-application; skipping changes costs correctness. Choose the error you can afford.
+- A clean sample proves the sample was clean. Defects from a bad boundary live in the changed-during-rebuild minority, which uniform sampling is designed to miss.
+- The unique-constraint exception is not a failure to be retried blindly. In duplicate delivery it is the expected signal that another writer won; handling it as an error path can turn a correct outcome into a retry storm.
+
+## Recall
+
+Q. A rebuild finishes, counts look close, and a 5,000-document sample compares clean. What question decides whether the cutover is safe?
+A. Can every transaction that committed during the rebuild be shown to be inside either the snapshot or the replay — in transaction terms, not timestamps — and was the full set verified, including deletes and predicate changes?
+
+Q. Why is an overlapping replay window preferable to an exact one?
+A. Overlap is absorbed by idempotent replay, with the unique constraint as the serialization point. A gap loses committed changes silently, and sampling will probably not notice.
+
+## Related
+
+- [Test the Seam: Values Across Persistence and API Boundaries](test-the-seam.md)
+- [Idempotent Synchronization](idempotent-synchronization.md)
+- [Cancellation Must Be Propagated, Layer by Layer](cancellation-propagation.md)
+
+## Sources
+
+- Tarun Sharma, "Rebuilding Elasticsearch Under Load: Unsafe Watermarks and a Sampling Blind Spot", DZone, 2026-10-22. https://dzone.com/articles/rebuilding-elasticsearch-from-postgresql — synthetic drill: 366 inconsistencies under a timestamp watermark in five of five runs, 5,000-document sample clean, outbox plus snapshot-`xmin` replay passing 30 runs.
+- Ramesh Yara, "Idempotency Under Concurrency: Why Your Application Check Isn't the Last Line of Defense", DZone, 2026-10-22. — check-then-act race under concurrent delivery; the database UNIQUE constraint as the real safeguard and the violation as a successful duplicate path. Surfaced in November 2026 digests.
