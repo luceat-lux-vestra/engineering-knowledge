@@ -1,6 +1,8 @@
 ---
 title: "End-to-End Latency Optimization"
 date: "2026-11-18T06:42:18+09:00"
+tags:
+  - observability
 ---
 
 # End-to-End Latency Optimization

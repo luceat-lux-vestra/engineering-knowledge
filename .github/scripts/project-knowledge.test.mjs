@@ -9,7 +9,7 @@ const fm = (title, date = "2026-11-17T00:20:07+09:00") =>
   `---\ntitle: "${title}"\ndate: "${date}"\n---\n\n`;
 
 const notes = (body) => new Map([
-  ["README.md", "# Knowledge\n\n[Alpha](concepts/alpha.md)"],
+  ["README.md", "# Knowledge\n\n[![Badge](https://example.com/badge)](https://example.com/)\n\nA **public** knowledge directory.\n\n[Alpha](concepts/alpha.md)\n[Beta](patterns/beta.md)"],
   ["concepts/alpha.md", fm("Alpha") + "# Alpha\n\n" + body],
   ["patterns/beta.md", fm("Beta", "2026-11-18T09:24:38+09:00") + "# Beta\n"],
 ]);
@@ -30,6 +30,14 @@ test("Related section after blank lines does not hide existing titles", () => {
   assert.throws(() => validate(notes("## Related\n\n- Unknown\n- Beta\n\n## Sources\n")), /Related item "Beta"/);
   assert.throws(() => validate(notes("## Related\n\n- [Beta](alpha.md)")), /Related item "Beta"/);
 });
+test("every published knowledge note appears as a real README link", () => {
+  const missing = notes("ok");
+  missing.set("README.md", "# Knowledge\n\nDescription.\n\n[Alpha](concepts/alpha.md)\n\n```md\n[Beta](patterns/beta.md)\n```");
+  assert.throws(() => validate(missing), /README.*catalogue.*patterns\/beta\.md/);
+  missing.set("README.md", "# Knowledge\n\nDescription.\n\n[Alpha](concepts/alpha.md)\n[Beta][b]\n\n[b]: patterns/beta.md");
+  assert.doesNotThrow(() => validate(missing));
+});
+
 test("projection only uses validated inventory; invalid input leaves output intact", (t) => {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "ek-projection-"));
   t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
@@ -38,8 +46,14 @@ test("projection only uses validated inventory; invalid input leaves output inta
   fs.writeFileSync(path.join(repo, "docs", "not-public.md"), "not in projection");
   const output = path.join(repo, "generated");
   assert.equal(project(repo, output), 3);
-  assert.equal(fs.readFileSync(path.join(output, "index.md"), "utf8"), notes("").get("README.md"));
+  assert.equal(fs.readFileSync(path.join(output, "index.md"), "utf8"),
+    '---\ntitle: "Knowledge"\ndescription: "A public knowledge directory."\n---\n\n' + notes("").get("README.md"));
   assert.equal(fs.existsSync(path.join(output, "docs")), false);
+  const goodHome = fs.readFileSync(path.join(output, "index.md"), "utf8");
+  fs.writeFileSync(path.join(repo, "README.md"), notes("").get("README.md").replace("# Knowledge", "## Knowledge"));
+  assert.throws(() => project(repo, output), /README.*H1/);
+  assert.equal(fs.readFileSync(path.join(output, "index.md"), "utf8"), goodHome);
+  fs.writeFileSync(path.join(repo, "README.md"), notes("").get("README.md"));
   fs.writeFileSync(path.join(repo, "concepts", "alpha.md"), fm("Alpha") + "# Alpha\n\n[bad](missing.md)");
   assert.throws(() => project(repo, output), /broken/);
   assert.equal(fs.existsSync(path.join(output, "index.md")), true);

@@ -1,6 +1,8 @@
 ---
 title: "Telemetry Signal vs Volume"
 date: "2026-11-18T03:57:54+09:00"
+tags:
+  - observability
 ---
 
 # Telemetry Signal vs Volume

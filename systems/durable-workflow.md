@@ -1,6 +1,8 @@
 ---
 title: "Durable Workflow"
 date: "2026-11-17T00:20:21+09:00"
+tags:
+  - reliability
 ---
 
 # Durable Workflow
@@ -64,7 +66,7 @@ shipping   WAITING
 
 Even when a new worker comes up, instead of unconditionally re-performing completed steps, it continues using the stored history/checkpoint.
 
-Note, however, that an external payment gateway (PG) call itself does not automatically become exactly-once. External side effects still need separate protection, such as an idempotency key.
+Note, however, that an external payment gateway (PG) call itself does not automatically become exactly-once. External side effects still need separate protection, such as an idempotency key. [Idempotent Synchronization](../patterns/idempotent-synchronization.md) explains how retries and concurrency affect the write-side deduplication boundary.
 
 ## The Intuitive Difference Between Temporal / DBOS / Batch
 
