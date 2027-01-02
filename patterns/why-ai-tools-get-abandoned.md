@@ -22,7 +22,7 @@ Building a small automation is now cheap, so the decision that matters has moved
 - **Maintenance greater than saved time** — the classic abandonment cause: a dictionary, mapping table, or exception list the owner must keep updating by hand until tending the tool costs more than the task did.
 - **Schedule-embedded survivor** — a tool attached to a fixed calendar rhythm (month-end close, weekly report) gets opened because the schedule arrives, not because the owner remembers it exists.
 - **Workflow-embedded survivor** — a tool that shortens a process the owner already walks through survives; a tool that must be visited separately, or that adds a communication step, does not.
-- **Exception growth** — normal cases run in minutes; each new exception returns work to the owner until the tool is extended. Tools grow by meeting exceptions, and the meeting days are when they cost time instead of saving it.
+- **Exception growth** — normal cases run in minutes; each new exception returns work to the owner until the tool is extended. Tools grow by meeting exceptions, and the meeting days are when they cost time instead of saving it. Each absorbed exception is operational learning made concrete — the same dynamic as [Technical Debt as Learning Debt](../concepts/technical-debt-as-learning-debt.md), where learning makes the earlier implementation outdated.
 - **Honourable retirement** — not every stopped tool failed. Some finished a one-time mission, and some were superseded by a better system. Classifying the reason matters more than counting survivors.
 - **Never born** — a designed-but-unbuilt tool is also inventory: it records a need that was judged, correctly or not, not worth its upkeep.
 
@@ -41,12 +41,13 @@ Audit the inventory instead of guessing. One practitioner audited sixteen self-b
 
 | Question | What it reveals |
 | --- | --- |
-| Did it actually run in the last month? | Alive versus assumed alive |
+| Did it actually run when it was due, judged against its expected cadence rather than a fixed month? | Alive versus assumed alive; an annual tool idle for two months may simply not be due yet |
+| Did its recent runs produce valid output, and would a failure surface? | Running versus running correctly — a scheduled tool can run on time and silently produce wrong output |
 | What triggers it — schedule, workflow step, or memory? | Whether survival depends on remembering |
 | How much time does it save per run, and how often? | The benefit side, in numbers |
 | What upkeep did it demand — dictionary edits, exception fixes, credential renewals? | The maintenance side, in numbers |
 | What authority does it still hold? | Whether retirement must also revoke access |
-| If stopped: maintenance, mission complete, superseded, never born, or silently broken? | The retirement class, not just the fact; silently broken is the urgent one |
+| If stopped or producing invalid output: maintenance, mission complete, superseded, never born, or silently broken? | The retirement class, not just the fact; silently broken — stopped or wrong — is the urgent one |
 
 Then decide per tool: keep, retire and revoke, or fold into the system that superseded it. Re-run the audit on a schedule; a one-time audit decays into the same unknown inventory.
 
@@ -79,7 +80,7 @@ Q. Two tools save the same ten minutes a week. One is attached to the month-end 
 A. The calendar-attached one. Survival depends on a trigger outside memory — a schedule or an existing workflow — and on maintenance staying below the time saved.
 
 Q. An audit finds a tool that has not run in two months. What must be determined before calling it abandoned?
-A. Its retirement class: priced out by maintenance, mission complete, superseded by a better system, never built, or silently broken. Each class has a different action, and silent breakage is the urgent one.
+A. First, whether it was due to run at all: check its expected cadence and continued need, since inactivity alone is not retirement — an annual tool may not have run for two months and still be needed for its next scheduled run. Then its retirement class: priced out by maintenance, mission complete, superseded by a better system, never built, or silently broken. Each class has a different action, and silent breakage is the urgent one.
 
 ## Related
 

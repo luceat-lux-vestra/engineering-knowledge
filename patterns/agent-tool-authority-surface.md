@@ -40,9 +40,9 @@ The model chooses a tool; the tool carries the credential and produces the side 
 ## Identification Process
 
 1. For every tool, answer four questions in the registry itself: action class, identity, reach, and where approval is enforced. An unanswered question is undeclared authority.
-2. Make authority changes visible in the diff: declare the fields on the tool definition, put code owners on the registry, and fail CI when action class, identity, reach, or approval flag changes without an explicit, reviewed label.
+2. Make authority changes visible in the diff: declare the fields on the tool definition, put code owners on the registry, and fail CI when action class, identity, reach, or approval flag changes without approval bound to the current commit or authority diff. A persistent reviewed label is not enough: a later push can widen reach under an earlier approval, so any change to that diff invalidates the approval and needs fresh review.
 3. Test refusal, not only success: call each tool with out-of-scope arguments and assert the call is refused by the tool layer, not merely discouraged by the prompt.
-4. Start new tools disabled. Require a named owner to review and enable each one, and treat tool-description changes as security-relevant diffs, because descriptions are instructions to the model.
+4. Start new tools disabled. Require a named owner to review and enable each one, and treat tool-description changes as security-relevant diffs, because descriptions are instructions to the model — context injection by another name (see [Agent Context Engineering](../concepts/agent-context-engineering.md)).
 5. Put a deterministic gate between plan and action: the model proposes a structured action, code evaluates policy, and denial is the default with a visible escalation path.
 6. Gate consequential actions regardless of where the suggestion came from. When analysing the data is the task, distrusting the source is not enough; side effects and sending the user somewhere new get a confirmation step.
 7. Split validation into layers: schema for structure, semantic verification for reference resolution and canonical form (reject non-canonical representations rather than normalizing them silently), and policy evaluation for allow, deny, or escalate. Shared conformance test vectors keep implementations from drifting into parser differentials.
