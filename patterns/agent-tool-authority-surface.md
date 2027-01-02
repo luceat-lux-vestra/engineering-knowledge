@@ -86,7 +86,6 @@ A. A parser differential: the schema settled structure but not semantics — dup
 
 - [Agent PRs and Shared-Assumption Tests](agent-pr-shared-assumption-tests.md)
 - [Agent Context Engineering](../concepts/agent-context-engineering.md)
-- [Idempotent Synchronization](idempotent-synchronization.md)
 
 ## Sources
 

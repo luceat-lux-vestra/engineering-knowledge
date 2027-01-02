@@ -28,7 +28,7 @@ When a client aborts a request, the intuitive picture is that the work stops. So
 - **Client abort, handler continues:** the disconnect is never observed, or is observed but not wired to anything, so the handler runs to completion.
 - **Handler stops, downstream continues:** the handler returns, but the outbound call it started has no cancellation token and keeps consuming the downstream service.
 - **Downstream stops, query continues:** the application gives up, but the database statement keeps running, holding its connection and any locks until it finishes or times out.
-- **Query stops, transaction lingers:** the statement is cancelled but the transaction, connection return to the pool, or rollback path is not handled, so the next borrower inherits the mess, and connections held by lingering transactions can exhaust the pool and contribute to [progressive collapse](../concepts/progressive-collapse.md) — a risk that grows with repetition, not a drain that follows from a single occurrence.
+- **Query stops, transaction lingers:** the statement is cancelled but the transaction, connection return to the pool, or rollback path is not handled, so the next borrower inherits the mess, and connections held by lingering transactions can exhaust the pool and contribute to [progressive collapse](../concepts/progressive-collapse.md): repetition grows the risk, but it is not required — a single cancelled query retaining the only available connection can block every subsequent borrower.
 - **Option accepted, effect absent:** a signal or timeout option exists in the API surface and is silently ignored by the driver version in use.
 
 ## Identification Process

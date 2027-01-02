@@ -11,7 +11,7 @@ date: "2027-01-02T11:34:00+09:00"
 
 ## Summary
 
-An AI-built tool survives when the time it saves keeps exceeding the maintenance it demands and something other than memory brings its owner back to it; it is abandoned when upkeep, exceptions, or a better system quietly reverses that balance.
+Whether an AI-built tool survives and whether it is worth keeping are different questions: survival turns on something other than memory bringing its owner back, while the balance between time saved and maintenance demanded decides its value — a tool can keep running long after upkeep exceeds its savings, and that still-running tool, not only the abandoned one, is what an audit has to catch.
 
 ## Why It Matters
 
@@ -37,7 +37,7 @@ Building a small automation is now cheap, so the decision that matters has moved
 
 ## Identification Process
 
-Audit the inventory instead of guessing. One practitioner audited sixteen self-built tools after four months and found twelve still running; ten of the twelve were attached to calendar schedules. A usable audit table has one row per tool:
+Audit the inventory instead of guessing. One practitioner audited sixteen inventory entries after four months — fifteen of them built, one designed and never built — and found twelve of the built tools still running; ten of the twelve were attached to calendar schedules. A usable audit table has one row per tool:
 
 | Question | What it reveals |
 | --- | --- |
@@ -89,5 +89,5 @@ A. First, whether it was due to run at all: check its expected cadence and conti
 
 ## Sources
 
-- "12개 넘게 만든 자동화 도구, 지금도 살아 있을까?" (Are the automation tools I built still alive?), 요즘IT, 2026-11. https://yozm.wishket.com/magazine/detail/3983/ — four-month audit of sixteen self-built tools: twelve running, ten schedule-embedded, retirement classes including maintenance-priced-out and mission-complete. Practitioner account, one person's inventory.
+- "12개 넘게 만든 자동화 도구, 지금도 살아 있을까?" (Are the automation tools I built still alive?), 요즘IT, 2026-11. https://yozm.wishket.com/magazine/detail/3983/ — four-month audit of sixteen inventory entries, fifteen of them built: twelve of the built tools running, ten schedule-embedded, retirement classes including maintenance-priced-out and mission-complete. Practitioner account, one person's inventory.
 - "업무 2주를 15분 단위로 쟀더니 AI 지분은 3.4%였다" (Two weeks of work in 15-minute units), 요즘IT, 2026-12-03. https://yozm.wishket.com/magazine/detail/4068/ — same series; exception days inverting tool savings, saved time disappearing from the record.
