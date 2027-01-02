@@ -118,6 +118,12 @@ plugins:
     layout:
       position: beforeBody
       priority: 10
+      condition: not-index
+  - source: "@quartz-community/tag-list"
+    enabled: true
+    layout:
+      position: beforeBody
+      priority: 20
   - source: "@quartz-community/page-title"
     enabled: true
     layout:

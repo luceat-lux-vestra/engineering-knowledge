@@ -1,6 +1,8 @@
 ---
 title: "Backlog Depth vs Age"
 date: "2026-11-18T03:58:00+09:00"
+tags:
+  - observability
 ---
 
 # Backlog Depth vs Age
@@ -162,7 +164,7 @@ recovery verdict
 
 If OpenTelemetry trace context is passed along with the queue message, everything from before enqueue through worker/downstream completion can be linked into a single trace.
 
-In that case, basing the SLO on the latency distribution of actual user wait time rather than queue size may be more direct.
+In that case, basing the SLO on the latency distribution of actual user wait time rather than queue size may be more direct. See [End-to-End Latency Optimization](../patterns/end-to-end-latency-optimization.md) for a broader view of the user's wait path, and [Telemetry Signal vs Volume](telemetry-signal-vs-volume.md) for preserving the diagnostic signal needed to connect that path.
 
 In short, the hierarchy in this note is:
 

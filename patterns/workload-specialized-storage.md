@@ -1,6 +1,8 @@
 ---
 title: "Workload-Specialized Storage"
 date: "2026-11-18T03:58:06+09:00"
+tags:
+  - storage
 ---
 
 # Workload-Specialized Storage

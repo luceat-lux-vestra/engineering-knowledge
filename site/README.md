@@ -13,7 +13,7 @@ The Markdown knowledge base remains the source of truth at the repository root:
 
 The GitHub Actions workflow checks out a pinned Quartz 5 revision, projects those files into Quartz's `content/` directory, applies `site/quartz.config.yaml`, builds the static site, and deploys it to GitHub Pages after merge to `main`.
 
-No knowledge document is moved or duplicated in the repository.
+No knowledge document is moved or duplicated in the repository. The projected homepage derives its title and description from the README heading and first textual paragraph, retaining the authored Markdown body and heading anchor.
 
 ## Quartz version
 
@@ -64,4 +64,4 @@ Initial viewer only:
 - graph view
 - GitHub Pages deployment
 
-Status/tag dashboards are intentionally deferred until EK document metadata is migrated to frontmatter in a separate work unit.
+Selective topical tags provide discovery facets for related notes. Status dashboards and a comprehensive taxonomy remain intentionally deferred; the existing note status stays in the body until a separate metadata migration.

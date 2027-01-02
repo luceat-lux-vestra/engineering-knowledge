@@ -1,6 +1,8 @@
 ---
 title: "Random Access Parquet"
 date: "2026-11-17T00:20:10+09:00"
+tags:
+  - storage
 ---
 
 # Random Access Parquet
@@ -19,7 +21,7 @@ Parquet and distributed query engines are strong at bulk scans and analytics, bu
 
 If an online service or AI agent continually replicates the same data to a separate serving DB to read one or two records from the data lake, storage costs and synchronization complexity arise.
 
-Spotify's Random Access Parquet (RAP) keeps the same Parquet data while using a separate index to find the exact file/row location and perform only a small ranged read.
+Spotify's Random Access Parquet (RAP) keeps the same Parquet data while using a separate index to find the exact file/row location and perform only a small ranged read. This is a concrete access-pattern trade-off related to [Workload-Specialized Storage](../patterns/workload-specialized-storage.md): optimize the required lookup without recreating a general-purpose serving database.
 
 ## Core Concepts
 

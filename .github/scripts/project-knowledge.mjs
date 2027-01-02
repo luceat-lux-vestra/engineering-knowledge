@@ -102,6 +102,7 @@ export function validate(documents) {
     }
   }
   const errors = [];
+  const catalogued = new Set();
   for (const [file, tree] of parsed) {
     if (file !== "README.md") {
       const yamlNode = tree.children[0]?.type === "yaml" ? tree.children[0] : null;
@@ -150,6 +151,9 @@ export function validate(documents) {
           const resolved = target(file, url);
           if (resolved !== null && !documents.has(resolved)) {
             errors.push(file + ": broken or nonpublished internal link " + url);
+          } else if (file === "README.md" && resolved !== null &&
+              (node.type === "link" || node.type === "linkReference")) {
+            catalogued.add(resolved);
           }
         } catch (error) {
           errors.push(file + ": " + error.message);
@@ -183,12 +187,36 @@ export function validate(documents) {
       }
     }
   }
+  for (const file of documents.keys()) {
+    if (file !== "README.md" && !catalogued.has(file)) {
+      errors.push("README.md: catalogue missing published note " + file);
+    }
+  }
   if (errors.length) throw new Error(errors.join("\n"));
+}
+
+function projectHomepage(source) {
+  // The projected homepage gets metadata from the authored README.
+  // No second title/description source, no source Markdown rewriting.
+  const tree = parser.parse(source);
+  if (tree.children[0]?.type === "yaml") {
+    throw new Error("README.md: homepage metadata is derived, not authored as frontmatter");
+  }
+  const heading = tree.children.findIndex((node) => node.type === "heading" && node.depth === 1);
+  const title = heading < 0 ? "" : textOf(tree.children[heading]).trim();
+  if (!title) throw new Error("README.md: homepage requires an H1 title");
+  const description = tree.children.slice(heading + 1)
+    .filter((node) => node.type === "paragraph")
+    .map((node) => textOf(node).trim())
+    .find(Boolean);
+  if (!description) throw new Error("README.md: homepage requires a textual description");
+  return `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\n---\n\n${source}`;
 }
 
 export function project(repository, output) {
   const documents = inventory(repository);
   validate(documents);
+  const homepage = projectHomepage(documents.get("README.md"));
   // Validate completely before replacing generated output.
   if (fs.existsSync(output) && !fs.lstatSync(output).isDirectory()) {
     throw new Error("projection output must be a real directory");
@@ -198,7 +226,7 @@ export function project(repository, output) {
   for (const [file, content] of documents) {
     const dest = path.join(output, file === "README.md" ? "index.md" : file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, content);
+    fs.writeFileSync(dest, file === "README.md" ? homepage : content);
   }
   return documents.size;
 }
