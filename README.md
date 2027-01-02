@@ -198,11 +198,15 @@ Existing R2A owners enriched from November evidence:
 - [An Agent's Tool Registry Is an Authority Surface](patterns/agent-tool-authority-surface.md)
 - [Why AI-Built Tools Get Abandoned](patterns/why-ai-tools-get-abandoned.md)
 - [Rebuild Cutover Correctness: The Watermark Is the Product](patterns/rebuild-cutover-correctness.md)
+- [Decision Provenance: Seal the Manifest, Not the Explanation](patterns/decision-provenance-manifest.md)
 
 Updated existing notes:
 
-- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — independent evidence by author, method, and oracle; traceability table, proof gate, base-branch-pinned checks
-- [Verification Yield vs Accuracy](concepts/verification-yield-vs-accuracy.md) — falsify, don't confirm
+- [Agent PRs and Shared-Assumption Tests](patterns/agent-pr-shared-assumption-tests.md) — independent evidence by author, method, and oracle; traceability table, proof gate, base-branch-pinned checks; outcome-calibrated review routing, oracle/judge calibration
+- [Verification Yield vs Accuracy](concepts/verification-yield-vs-accuracy.md) — falsify, don't confirm; allocate verification by outcome risk
 - [Formal Methods Thinking](concepts/formal-methods-thinking.md) — when to model-check before code exists
 - [Structured Concurrency](concepts/structured-concurrency.md) — cancellation linked to the propagation pattern
-- [Agent Context Engineering](concepts/agent-context-engineering.md) — decision quality as reliability, context lifecycle
+- [Agent Context Engineering](concepts/agent-context-engineering.md) — decision quality as reliability, context lifecycle; skills earn their place by measured A/B
+- [An Agent's Tool Registry Is an Authority Surface](patterns/agent-tool-authority-surface.md) — authority in settings and skills, deterministic gates at irreversible actions
+- [Synthetic Scars for Agent Rules](patterns/synthetic-scars-agent-rules.md) — earn retention by ablation, not plausibility
+- [Rebuild Cutover Correctness: The Watermark Is the Product](patterns/rebuild-cutover-correctness.md) — entity pin as cutover escape hatch

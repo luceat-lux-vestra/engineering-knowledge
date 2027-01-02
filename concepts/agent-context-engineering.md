@@ -233,11 +233,22 @@ That makes context a lifecycle to operate, not a prompt to assemble once:
 
 The three stores also stay distinct: context is the active working set, memory is persistence across interactions, and knowledge is the curated base of facts and rules. Treating them as one undifferentiated blob is where stale data loops and unbounded growth start. Operationally, drift shows up before failure does: rising retry and fallback rates on the same workflow are a signal worth investigating, not a diagnosis: they can mean context quality is degrading, but a model change or a failing downstream service produces the same rise with the context unchanged. Authority over tools is the neighbouring control plane; see [An Agent's Tool Registry Is an Authority Surface](../patterns/agent-tool-authority-surface.md).
 
+## A Skill or Rule Earns Its Place by Measured A/B, Not Plausibility
+
+Skills, rules, and harness instructions are context that costs attention on every run. December 2026 evidence treats them as interventions to be measured, not as obviously-good additions.
+
+- **Blind with/without comparison.** Uber's reported method runs the same prompts with and without a skill in isolation and has a judge compare outputs without knowing which used the skill. For one data-warehouse skill, answers with the skill won 87% of comparisons, with six times fewer tool errors (company-reported). The number belongs to that skill and task set; the method — blind, isolated, same prompts — is the transferable part.
+- **Ablation finds the load-bearing part.** Removing parts of a skill's instructions and re-running shows which parts earn their context cost and which are inert or harmful. A skill that cannot survive ablation of its decorative parts is carrying noise; a rule whose removal changes nothing should be retired, however plausible it sounds.
+- **Trajectory, not only outcome.** Comparing final answers does not show whether the agent followed the intended procedure. Check which skills and tools were invoked, in what order, alongside answer quality.
+- **Rules vs skills, and preprocessing.** A Korean harness-engineering account (우아한테크, 2026-12-31) separates always-on Rules from on-demand Skills and reports metadata pre-processing reducing data volume by roughly 96.5% (their measurement). The distinction matters for context budgeting: always-on context must justify itself on every task, while a skill pays only when invoked.
+- **Retirement is part of the design.** Models change; a skill that helped a weaker model can constrain a stronger one. Re-run the A/B on model or harness changes, and retire what no longer wins. This is the measurement side of [Synthetic Scars for Agent Rules](../patterns/synthetic-scars-agent-rules.md): a scar states its wound and review trigger, an A/B states whether the reflex still pays.
+
 ## Confusing Points
 
 - When is it good to end a session and start with fresh context?
 - How much minimal information does a checkpoint need for the next session to resume?
 - Which metric would show decision quality degrading — retry rate, fallback rate, decision reversal — before users report failures?
+- Which skills and rules in the current harness have ever won a blind with/without comparison, and which are kept on plausibility?
 - How can we measure the problem of automatic retrieval re-injecting too much information?
 - What are the quality/cost differences between one agent's long session and splitting small tasks across multiple agents?
 
@@ -255,9 +266,13 @@ A. They reduce the code, decisions, and verification scope needed at one time, r
 Q. Why does a worktree help?  
 A. It isolates parallel agents' filesystem state, reducing the problem of misreading each other's unfinished changes as context.
 
+Q. A new skill reads well and the team likes it. What evidence should decide whether it stays always-on?
+A. A blind with/without A/B on representative prompts (outcome plus trajectory and tool errors), ablation to find the load-bearing parts, and re-measurement on model/harness change. Plausibility is not evidence; always-on context pays on every task.
+
 ## Related
 
 - [An Agent's Tool Registry Is an Authority Surface](../patterns/agent-tool-authority-surface.md)
+- [Synthetic Scars for Agent Rules](../patterns/synthetic-scars-agent-rules.md)
 - Working Memory
 - Retrieval
 - Agent Memory
@@ -280,3 +295,5 @@ A. It isolates parallel agents' filesystem state, reducing the problem of misrea
   https://www.infoq.com/news/2026/11/google-agent-distraction/
 - Adi Polak, *Systemic Approach to Memory, Knowledge, and Context in Agentic AI Architectures*, InfoQ, 2026-11-02.
   https://www.infoq.com/articles/agentic-ai-context-memory-knowledge/
+- InfoQ, "How Uber Tests Whether Agent Skills Improve Results", 2026-12-09. https://www.infoq.com/news/2026/12/uber-agent-skills/ — blind with/without A/B, ablation, 87% win and six times fewer tool errors for one skill; company-reported.
+- 우아한테크, harness engineering account, 2026-12-31. https://techblog.woowahan.com/26177/ — Rules vs Skills; metadata pre-processing roughly 96.5% data reduction, their measurement.

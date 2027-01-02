@@ -27,6 +27,15 @@ Each scar has four parts:
 
 Supporting fields worth recording when known: date added, model/tool generation at the time, and what evidence would falsify the scar (the trap occurred, reflex was skipped, nothing bad happened — repeatedly).
 
+## Earn Retention by Ablation, Not Plausibility
+
+A scar's review trigger says when to re-check; December 2026 skill-evaluation evidence says how. Treat each scar, rule, or skill as an intervention and measure it:
+
+- **Blind with/without.** Run representative tasks with and without the rule/skill, judge outputs without knowing which condition produced them, and compare outcome, trajectory, and tool errors. Uber's reported skill evaluation (87% blind win rate, six times fewer tool errors for one data-warehouse skill, company-reported) is the shape, not a benchmark to copy.
+- **Ablate the parts.** Remove sections of the instruction and re-run. Keep the load-bearing sentences; delete decoration. If removing the whole scar changes nothing on tasks where its trap occurs, the scar is either obsolete or its trap is not recognisable — both are retirement or rewrite signals, recorded as such.
+- **Re-measure on generation change.** A reflex written against an older model's weakness can become pure cost, or active harm, for a newer one. The review trigger fires the A/B; the A/B decides keep, narrow, or retire.
+- **Falsification evidence, stated in advance.** Each scar already records what would falsify it. The A/B is where that evidence is collected deliberately instead of waiting for an incident to collect it.
+
 ## Situation Forms
 
 - **Copied rule, unknown origin:** a rule inherited from a template or another repository. Convert by finding or reconstructing the wound; if none exists, the rule is a candidate for deletion, not preservation.
@@ -74,6 +83,9 @@ A. Wound, trap, reflex, review/retirement. Without retirement mechanics the cata
 Q. A rule keeps causing friction but the wound was real. Delete it?
 A. Not first. Narrow the trap to observable features and give the reflex a usable exception path; delete only if firings show the trap no longer occurs or the reflex costs more than the wound.
 
+Q. A scar has never fired and removing it in a blind A/B changes nothing. Keep it for safety?
+A. Not on plausibility. Either the trap stopped occurring (retire, with the A/B as evidence) or the trap features are not recognisable at decision time (rewrite the trap). Keeping inert rules costs context and false-positive risk on every run.
+
 ## Related
 
 - [Agent Context Engineering](../concepts/agent-context-engineering.md)
@@ -83,3 +95,5 @@ A. Not first. Narrow the trap to observable features and give the reflex a usabl
 
 - Randal L. Schwartz, "Don't Copy My CLAUDE.md — Install the Synthetic Scars Sourdough Starter Kit Instead", DEV, 2026-12-20. https://dev.to/gde/dont-copy-my-claudemd-install-the-synthetic-scars-sourdough-starter-kit-instead-4kdb ; kit repository: https://github.com/RandalSchwartz/synthetic-scars-skills (MIT).
 - Comment critique on the same article: scars need retirement mechanics (date + model generation, trigger input, falsifiability) or the catalogue rots like the rules file it replaced.
+- InfoQ, "How Uber Tests Whether Agent Skills Improve Results", 2026-12-09. https://www.infoq.com/news/2026/12/uber-agent-skills/ — blind with/without A/B and ablation as retention evidence; figures company-reported.
+- 우아한테크, harness engineering account, 2026-12-31. https://techblog.woowahan.com/26177/ — Rules vs Skills distinction for always-on versus on-demand context cost.
