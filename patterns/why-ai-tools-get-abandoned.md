@@ -77,7 +77,7 @@ Then decide per tool: keep, retire and revoke, or fold into the system that supe
 ## Recall
 
 Q. Two tools save the same ten minutes a week. One is attached to the month-end close, the other runs when its owner remembers. Which is more likely alive in four months, and why?
-A. The calendar-attached one. Survival depends on a trigger outside memory — a schedule or an existing workflow — not on the maintenance-versus-savings balance: a scheduled tool can keep running long after its maintenance exceeds what it saves, which is why that comparison decides whether it is worth keeping, not whether it survives.
+A. The calendar-attached one. A schedule or an existing workflow brings its owner back without relying on memory. Excessive maintenance can drive abandonment, but a scheduled tool can keep running long after its upkeep exceeds its savings. Compare those costs and savings separately to decide whether it is worth keeping.
 
 Q. An audit finds a tool that has not run in two months. What must be determined before calling it abandoned?
 A. First, whether it was due to run at all: check its expected cadence and continued need, since inactivity alone is not retirement — an annual tool may not have run for two months and still be needed for its next scheduled run. Then, only if it has stopped for some other reason or is silently broken, its retirement class: priced out by maintenance, mission complete, superseded by a better system, never built, or silently broken — an idle tool still needed for its next scheduled run gets no retirement class. Each class has a different action, and silent breakage is the urgent one.
